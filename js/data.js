@@ -710,57 +710,59 @@ export const COLLECTION_BY_ID = Object.fromEntries(COLLECTIONS.map(c => [c.id, c
 // ------------------------------------------------------------
 //  Prêmios (brindes) por progresso
 // ------------------------------------------------------------
-const P = (collection, prefix, list) => list.map(([at, icon, title, desc]) => ({ id: `${prefix}-${Math.round(at * 100)}`, collection, at, icon, title, desc }));
+// Regras da versão 4 do estudo: marcos de 25%, 50% e 75% só dão cupom; prêmio físico só em 100%
+// (e no Kit Lendário). Prêmio físico exige CPF no resgate online: 1 por CPF em cada coleção.
+const P = (collection, prefix, list) => list.map(([at, icon, title, desc]) => ({ id: `${prefix}-${Math.round(at * 100)}`, collection, at, icon, title, desc, physical: at >= 1 }));
 export const PRIZES = [
   ...P('clubes', 'cl', [
     [0.25, 'ticket', 'Cupom 5% OFF', 'Em qualquer produto da loja.'],
     [0.50, 'ticket', 'Cupom 10% OFF', 'Em camisas de clubes da Série A.'],
-    [0.75, 'mug', 'Caneca Série A 2026', 'Caneca exclusiva da coleção.'],
-    [1.00, 'shirt', 'Camisa de clube', 'Uma camisa de time da Série A à sua escolha.'],
+    [0.75, 'ticket', 'Cupom 15% OFF', 'Em qualquer produto da loja.'],
+    [1.00, 'shirt', 'Camisa de clube', 'Uma camisa de time da Série A à sua escolha (modelo torcedor).'],
   ]),
   ...P('jogadores', 'jg', [
     [0.25, 'ticket', 'Cupom 5% OFF', 'Em qualquer produto da loja.'],
     [0.50, 'ticket', 'Cupom 15% OFF', 'Em camisas retrô.'],
-    [0.75, 'mug', 'Caneca Lendas', 'Caneca exclusiva da coleção.'],
+    [0.75, 'ticket', 'Cupom 15% OFF', 'Em camisas retrô.'],
     [1.00, 'shirt', 'Camisa retrô de um ídolo', 'Camisa retrô personalizada do seu ídolo.'],
   ]),
   ...P('estadios', 'es', [
     [0.25, 'ticket', 'Cupom 5% OFF', 'Em qualquer produto da loja.'],
     [0.50, 'ticket', 'Cupom 10% OFF', 'Em bolas e acessórios.'],
-    [0.75, 'cap', 'Boné Versatte', 'Boné exclusivo da coleção.'],
-    [1.00, 'ball', 'Bola oficial', 'Uma bola oficial de campo.'],
+    [0.75, 'ticket', 'Cupom 15% OFF', 'Em qualquer produto da loja.'],
+    [1.00, 'mug', 'Caneca Estádios', 'Caneca exclusiva e personalizada da coleção Estádios.'],
   ]),
   ...P('mascotes', 'ma', [
     [0.25, 'ticket', 'Cupom 5% OFF', 'Em qualquer produto da loja.'],
     [0.50, 'ticket', 'Cupom 10% OFF', 'Em produtos infantis.'],
-    [0.75, 'mug', 'Caneca Mascotes', 'Caneca exclusiva da coleção.'],
-    [1.00, 'gift', 'Mascote de pelúcia', 'Pelúcia do mascote do seu clube.'],
+    [0.75, 'ticket', 'Cupom 15% OFF', 'Em qualquer produto da loja.'],
+    [1.00, 'shirt', 'Conjunto infantil Versatte', 'Camisa e short infantis do clube à sua escolha.'],
   ]),
   ...P('juizo-final', 'jf', [
     [0.25, 'ticket', 'Cupom 10% OFF', 'Em qualquer produto da loja.'],
-    [0.50, 'star', 'Pôster DOOMSDAY', 'Pôster exclusivo da coleção DOOMSDAY.'],
-    [0.75, 'mug', 'Caneca DOOMSDAY', 'Caneca edição especial.'],
-    [1.00, 'shirt', 'Camisa edição DOOMSDAY', 'Camisa especial da coleção DOOMSDAY.'],
+    [0.50, 'ticket', 'Cupom 15% OFF', 'Em qualquer produto da loja.'],
+    [0.75, 'ticket', 'Cupom 20% OFF', 'Em qualquer produto da loja.'],
+    [1.00, 'star', 'Camiseta de herói ou quadro', 'À sua escolha: uma camiseta temática de super-herói ou um quadro/pôster decorativo de heróis.'],
   ]),
   ...P('ucl-clubes', 'uc', [
     [0.25, 'ticket', 'Cupom 5% OFF', 'Em qualquer produto da loja.'],
     [0.50, 'ticket', 'Cupom 10% OFF', 'Em camisas de clubes europeus.'],
-    [0.75, 'mug', 'Caneca Champions', 'Caneca exclusiva da coleção.'],
+    [0.75, 'ticket', 'Cupom 15% OFF', 'Em qualquer produto da loja.'],
     [1.00, 'shirt', 'Camisa de clube europeu', 'Uma camisa de um clube da Champions à sua escolha.'],
   ]),
   ...P('ucl-jogadores', 'uj', [
     [0.25, 'ticket', 'Cupom 5% OFF', 'Em qualquer produto da loja.'],
     [0.50, 'ticket', 'Cupom 15% OFF', 'Em camisas de clubes europeus.'],
-    [0.75, 'mug', 'Caneca Craques da Europa', 'Caneca exclusiva da coleção.'],
+    [0.75, 'ticket', 'Cupom 15% OFF', 'Em camisas de clubes europeus.'],
     [1.00, 'shirt', 'Camisa de um craque europeu', 'Camisa personalizada de um craque da Champions.'],
   ]),
   ...P('ucl-estadios', 'ue', [
     [0.25, 'ticket', 'Cupom 5% OFF', 'Em qualquer produto da loja.'],
     [0.50, 'ticket', 'Cupom 10% OFF', 'Em acessórios.'],
-    [0.75, 'cap', 'Boné Champions', 'Boné exclusivo da coleção.'],
+    [0.75, 'ticket', 'Cupom 15% OFF', 'Em qualquer produto da loja.'],
     [1.00, 'mug', 'Caneca Palcos da Europa', 'Caneca exclusiva da coleção.'],
   ]),
-  { id: 'master', collection: null, at: 1.00, icon: 'trophy', title: 'Kit Lendário Versatte', desc: 'Camisa + caneca + 25% OFF. Para quem completar todas as coleções.' },
+  { id: 'master', collection: null, at: 1.00, icon: 'trophy', title: 'Kit Lendário Versatte', desc: 'Camisa modelo jogador + caneca exclusiva + cupom 25% OFF. Para quem completar todas as coleções.', physical: true },
 ];
 
 // ------------------------------------------------------------

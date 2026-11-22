@@ -1,6 +1,6 @@
 # Versatte Cards — protótipo
 
-Jogo de cartas colecionáveis para a **Versatte Sports**: o cliente abre um pacote grátis por dia, compra pacotes extras, completa álbuns temáticos e troca o progresso por brindes (cupons, canecas, bonés, bolas e camisas). As cartas também montam um time no **Modo Clube**, uma liga com partidas simuladas.
+Jogo de cartas colecionáveis para a **Versatte Sports**: o cliente abre um pacote grátis por dia, compra pacotes extras, completa álbuns temáticos e troca o progresso por brindes (cupons nos marcos do álbum e um prêmio físico, como camisa ou caneca, ao completá-lo). As cartas também montam um time no **Modo Clube**, uma liga com partidas simuladas.
 
 Protótipo de demonstração desenvolvido por **Beyond Bits**, para validar a ideia com a equipe da Versatte.
 
@@ -18,7 +18,7 @@ O servidor é um Cloudflare Worker que usa o **mesmo banco Postgres do beyond-as
 **Multiplayer** (ícone de pessoa no topo, ou "Online"):
 
 - **Lista de jogadores:** busca por nome, com quem está online, o nome do clube e quantas cartas a pessoa tem. Toque em **Desafiar** e escolha o modo:
-  - **🔄 Trocar cartas:** os dois montam a mesa e confirmam. Qualquer mudança desfaz as confirmações. A troca é atômica no banco: se alguém não tiver mais a carta, nada se move. Quando conclui, roda a **animação especial**: as cartas viram energia, giram uma em volta da outra, explodem em luz e aparecem do outro lado.
+  - **🔄 Trocar cartas:** os dois montam a mesa e confirmam. Qualquer mudança desfaz as confirmações. **Só cartas repetidas entram na mesa:** cada conta fica sempre com pelo menos 1 cópia (o servidor confere ao montar a oferta e o banco, de novo, ao concluir). Isso impede que amigos passem a mesma carta de conta em conta para resgatar vários prêmios. A troca é atômica no banco: se alguém não tiver mais a carta, nada se move. Quando conclui, roda a **animação especial**: as cartas viram energia, giram uma em volta da outra, explodem em luz e aparecem do outro lado.
   - **⚽ Amistoso online:** seu clube contra o clube do outro. A partida é simulada no servidor e os dois assistem ao mesmo jogo, no jogo de botão ou no Modo Simulação. Os jogadores emprestados são sorteados no servidor. Rende moedas.
   - **🏆 Torneio online:** mata-mata (4 ou 8 vagas, com pênaltis) ou pontos corridos, com até 8 amigos e as vagas restantes preenchidas por robôs. Cada rodada é jogada quando todos tocam em "Estou pronto"; o organizador pode forçar. O campeão leva 250 moedas, um pacote premium e o **troféu online 3D**, um cálice de cristal neon.
 - **Convites e notificações:** convites recebidos e enviados, trocas abertas e partidas novas, com notificação na tela e contador no topo.
@@ -157,9 +157,22 @@ A tela do jogo de botão **encena** o resultado com física.
 
 Efeitos: "GOOOL" com a carta do artilheiro, explosão de partículas, tremor, rede balançando, torcida, vibração e telas de vitória e título. A partida tem velocidade 1x/2x/4x e um botão para pular até o fim.
 
+## Prêmios
+
+Regras da versão 4 do estudo de viabilidade (`PRIZES`, em [js/data.js](js/data.js)):
+
+- **Marcos de 25%, 50% e 75%:** só cupons de desconto (5% a 20%), em todas as coleções.
+- **100% da coleção:** um prêmio físico. Clubes: camisa de clube (modelo torcedor). Jogadores: camisa retrô personalizada. Estádios: caneca exclusiva. Mascotes: conjunto infantil Versatte. DOOMSDAY: camiseta temática de super-herói **ou** quadro/pôster de heróis, à escolha. Champions: camisa de clube europeu, camisa de craque europeu e caneca.
+- **Desafio Lendário (todas as coleções):** Kit Lendário com camisa modelo jogador, caneca exclusiva e cupom de 25%.
+- **CPF no prêmio físico (contas online):** para resgatar, a conta informa o CPF, e cada CPF resgata 1 prêmio físico por coleção (e 1 Kit Lendário). O número do CPF não é guardado: o servidor grava só um HMAC dele (tabela `versatte_premios_cpf`, migração `004`), o que basta para recusar o mesmo CPF em outra conta. Cupons não pedem CPF. No modo offline (demonstração) os códigos continuam fictícios e não há CPF.
+- A tabela de chances fica na **Loja**, ao lado das ofertas, antes de cada compra.
+- **Validação jurídica pendente:** promoção comercial (Lei 5.768/71), ECA Digital (18+), LGPD (CPF) e licenciamento de marcas e atletas.
+
 ## Economia: moedas Versatte
 
 As moedas são ganhas jogando e trocadas por pacotes na **Loja**. As regras ficam em `COINS` e `SHOP.coinOffers`, em [js/data.js](js/data.js).
+
+**Limite diário (contas online):** moedas de partidas contra o computador, amistosos online e torneios online somam no máximo **1.500 por dia** (`LIMITES.diaMoedas`, no servidor). O que passa do limite não entra, e a tela de resultado da partida online mostra uma linha "Limite diário de moedas" com o desconto.
 
 | Como ganhar | Moedas |
 |---|---|

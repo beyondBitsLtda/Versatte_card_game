@@ -126,7 +126,7 @@ export function resumeSession() {
 }
 
 // ---------------- espelho do perfil ----------------
-const ECON = ['owned', 'coins', 'premiumPacks', 'inv', 'lastFreeDay', 'pity', 'claimed', 'stats', 'onlineTrophies'];
+const ECON = ['owned', 'coins', 'premiumPacks', 'inv', 'lastFreeDay', 'pity', 'claimed', 'stats', 'onlineTrophies', 'pagoOnline'];
 let clubVersion = null, applying = false;
 
 /** Aplica no `state` o perfil vindo do servidor. */

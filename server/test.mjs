@@ -113,13 +113,18 @@ try {
   ok(cx.convites.some(c => c.id === cv.id && c.modo === 'troca'), 'Beto recebe o convite de troca na caixa');
   const acc = await call('POST', `/convites/${cv.id}/responder`, { aceitar: true }, tb);
   ok(acc.troca, 'Beto aceita: troca aberta');
-  const betoCarta = Object.keys((await call('GET', '/eu', null, tb)).perfil.dados.owned)[0];
+  const ownedBeto = (await call('GET', '/eu', null, tb)).perfil.dados.owned;
+  const betoCarta = Object.keys(ownedBeto).find(uid => ownedBeto[uid].n >= 2);     // só repetidas entram em troca
   ok((await call('POST', `/trocas/${acc.troca}/oferta`, { oferta: [{ uid: 'jog-pele-prime', n: 1 }] }, tb)).erro === 'carta', 'oferecer carta que não tem → recusado');
+  ok((await call('POST', `/trocas/${acc.troca}/oferta`, { oferta: [{ uid: 'jog-pele-prime', n: 1 }] }, ta)).erro === 'repetida', 'regra v4: oferecer a única cópia → recusado');
+  await call('POST', '/debug', { acao: 'copias', uids: ['jog-pele-prime'] }, ta);
+  ok((await call('POST', `/trocas/${acc.troca}/oferta`, { oferta: [{ uid: 'jog-pele-prime', n: 2 }] }, ta)).erro === 'repetida', 'regra v4: oferecer as 2 cópias (ficaria sem nenhuma) → recusado');
   await call('POST', `/trocas/${acc.troca}/oferta`, { oferta: [{ uid: 'jog-pele-prime', n: 1 }] }, ta);
   let tr = await call('POST', `/trocas/${acc.troca}/oferta`, betoCarta ? { oferta: [{ uid: betoCarta, n: 1 }] } : { oferta: [] }, tb);
   tr = await call('POST', `/trocas/${acc.troca}/confirmar`, { versao: tr.versao }, ta);
   tr = await call('POST', `/trocas/${acc.troca}/confirmar`, { versao: tr.versao }, tb);
   ok(tr.status === 'concluida' && tr.perfil.dados.owned['jog-pele-prime'], 'troca concluída: Beto recebeu o Pelé Prime');
+  ok((await call('GET', '/eu', null, ta)).perfil.dados.owned['jog-pele-prime']?.n === 1, 'regra v4: Ana ficou com 1 cópia do Pelé Prime');
 
   // amistoso online AO VIVO: 1º tempo → intervalo (substituições) → 2º tempo
   await call('PUT', '/perfil/clube', { clube: { club: { ...clubeAna.club, bench: ['jog-cafu', 'jog-falcao', 'jog-garrincha', null, null] } } }, ta);
@@ -162,6 +167,11 @@ try {
   const d2 = await call('GET', `/partidas/${aa2.partida}`, null, ta);
   ok(d2.resultado.forfeit === 1 && d2.recompensa[A.usuario.id].coins > 0, 'Ana vê a desistência e ganha a vitória');
 
+  // regra v4: Ana enche o teto diário de 1.500 moedas de partida antes do torneio online
+  for (let i = 0; i < 6; i++) await call('POST', '/recompensa', { motivo: 'campeonato', moedas: 400 }, ta);
+  ok((await call('POST', '/recompensa', { motivo: 'campeonato', moedas: 400 }, ta)).moedas === 0, 'teto diário de 1.500 moedas de partida atingido');
+  const moedasAnaAntesTorneio = await moedas(ta);
+
   // torneio online (rodadas ao vivo)
   const tor = await call('POST', '/torneios', { nome: 'Copa dos Amigos', formato: 'mata', convidados: [B.usuario.id], config: { estilo: 'botao', vel: 4 } }, ta);
   ok(tor.id && tor.estado?.config?.vel === 4, 'torneio criado com convite e configuração');
@@ -194,6 +204,23 @@ try {
   }
   ok(viuAoVivo, 'rodada do torneio vira partida ao vivo (mata-mata, velocidade do organizador)');
   ok(t.status === 'encerrado' && t.campeao, `torneio encerrado — campeão: ${t.participantes.find(p => p.id === t.campeao)?.nome}`);
+  const eAna = (await call('GET', '/eu', null, ta)).perfil.dados;
+  ok(eAna.coins === moedasAnaAntesTorneio, `regra v4: partidas e prêmio do torneio online não passam do teto diário (moedas da Ana: ${moedasAnaAntesTorneio} → ${eAna.coins})`);
+  ok(Object.values(eAna.pagoOnline || {}).length > 0 && Object.values(eAna.pagoOnline).slice(-1)[0] === 0, 'regra v4: o app vê quanto entrou de fato na partida online (pagoOnline = 0)');
+
+  // ---------------- prêmio físico: CPF (regra v4) ----------------
+  const cpfAna = '529.982.247-25', cpfDani = '168.995.350-09';
+  ok((await call('POST', '/premio/resgatar', { premio: 'cl-25' }, ta)).codigo, 'cupom (25%) não pede CPF');
+  ok((await call('POST', '/premio/resgatar', { premio: 'cl-100' }, ta)).erro === 'cpf', 'prêmio físico sem CPF → recusado');
+  ok((await call('POST', '/premio/resgatar', { premio: 'cl-100', cpf: '111.111.111-11' }, ta)).erro === 'cpf', 'prêmio físico com CPF inválido → recusado');
+  ok((await call('POST', '/premio/resgatar', { premio: 'cl-100', cpf: cpfAna }, ta)).codigo, 'prêmio físico com CPF válido → resgatado');
+  ok((await call('POST', '/premio/resgatar', { premio: 'master', cpf: cpfAna }, ta)).codigo, 'o mesmo CPF resgata o Kit Lendário (outra "coleção")');
+  const kd = await chave('dani@admin.local', 'senha-da-dani-123');
+  const D = await call('POST', '/auth/cadastro', { email: 'dani@admin.local', nome: 'Dani', chave: kd, aceite: true, nascimento: '1990-05-10' }, null, { 'cf-connecting-ip': '10.0.0.9' });
+  await call('POST', '/debug', { acao: 'todas' }, D.token);
+  const usado = await call('POST', '/premio/resgatar', { premio: 'cl-100', cpf: cpfAna }, D.token);
+  ok(usado.status === 409 && usado.erro === 'cpf-usado', 'regra v4: CPF que já resgatou o prêmio físico de Clubes, em outra conta → recusado');
+  ok((await call('POST', '/premio/resgatar', { premio: 'cl-100', cpf: cpfDani }, D.token)).codigo, 'outra conta com o próprio CPF → resgatado');
 
   // ---------------- maioridade (18+) ----------------
   const outroIp = n => ({ 'cf-connecting-ip': `10.0.0.${n}` });   // o cadastro tem limite por IP

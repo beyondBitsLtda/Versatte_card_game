@@ -1,6 +1,6 @@
 // Telas do app. Cada view recebe `app` = { go(route, params), refresh(), open(collectionId, type) }.
 import { COLLECTIONS, COLLECTION_BY_ID, CARD_BY_UID, RARITIES, RARITY_ORDER, PRIZES, SHOP, PACKS, UPCOMING, ALL_CARDS, POSITIONS, CREST_MORAL, PACK_TYPES, PACK_STYLE, COINS, MIN_AGE } from './data.js';
-import { ageOn, dayKeyBR } from './economy-core.js';
+import { ageOn, dayKeyBR, cpfValido } from './economy-core.js';
 import { openCheckout, realPayments, fillOrders, markAdultDevice } from './pagamento.js';
 import { state, save, progress, ownedCount, freeAvailable, msToNextFree, prizeStatus, claimPrize, packCount, addPacks, totalPacks } from './state.js';
 import { cardHTML, slotHTML, rarityTag, gem, abilityText, lazyCards } from './cards.js';
@@ -475,9 +475,12 @@ export function prizesView(app) {
     const b = e.target.closest('[data-claim]');
     if (!b || b.disabled) return;
     const p = PRIZES.find(x => x.id === b.dataset.claim);
+    // prêmio físico (conta online): 1 por CPF em cada coleção
+    let cpf = null;
+    if (p.physical && isOnline()) { cpf = await askCpf(p); if (!cpf) return; }
     b.disabled = true;
     let code;
-    try { code = await claimE(p.id); } catch (err) { b.disabled = false; return toast(err.message, { tone: 'warn' }); }
+    try { code = await claimE(p.id, cpf); } catch (err) { b.disabled = false; return toast(err.message, { tone: 'warn' }); }
     sfx.win(); haptic([30, 40, 60]);
     confetti(['#EA5B0C', '#1F5C99', '#FFC940', '#17130F']);   // tela clara: sem branco (sumiria no creme)
     const s = sheet(`
@@ -494,6 +497,40 @@ export function prizesView(app) {
     });
   });
   return node;
+}
+
+/**
+ * Pede o CPF para resgatar um prêmio físico. Resolve com os 11 dígitos, ou null se a pessoa desistir.
+ * O servidor guarda só um código derivado do CPF (HMAC), para garantir 1 prêmio físico por CPF em cada coleção.
+ */
+function askCpf(prize) {
+  return new Promise(resolve => {
+    let done = false;
+    const finish = v => { if (!done) { done = true; resolve(v); } };
+    const s = sheet(`
+      <form class="cpf-form">
+        <div class="claim-ico">${icon[prize.icon]}</div>
+        <h2>${esc(prize.title)}</h2>
+        <p class="muted">Prêmio físico: informe seu CPF para resgatar.</p>
+        <label class="fld"><span>CPF</span><input name="cpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00"></label>
+        <p class="au-err cpf-err" role="alert"></p>
+        <p class="fine">Cada CPF resgata 1 prêmio físico por coleção. Não guardamos o número do CPF: só um código derivado dele, que não permite recuperá-lo. A entrega é combinada pela Versatte.</p>
+        <button class="btn primary big wide" type="submit">Resgatar prêmio</button>
+      </form>`, { cls: 'center', onClose: () => finish(null) });
+    const form = s.node.querySelector('form');
+    const input = form.cpf;
+    input.addEventListener('input', () => {
+      const d = input.value.replace(/\D/g, '').slice(0, 11);
+      input.value = d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
+    });
+    form.addEventListener('submit', ev => {
+      ev.preventDefault();
+      if (!cpfValido(input.value)) { form.querySelector('.cpf-err').textContent = 'CPF inválido. Confira os números.'; sfx.ooh(); return; }
+      finish(input.value.replace(/\D/g, ''));
+      s.close();
+    });
+    setTimeout(() => input.focus(), 350);
+  });
 }
 
 // ============================================================
@@ -613,7 +650,7 @@ export function openEarnInfo() {
         <div><span>🏆</span><b>Título da Liga</b><em>+${COINS.title} +1 premium</em></div>
         <div><span>🃏</span><b>Carta repetida</b><em>+5 a +100</em></div>
       </div>
-      <p class="fine">Amistosos rendem metade. Troque as moedas por pacotes na Loja.</p>
+      <p class="fine">Amistosos rendem metade. Moedas de partidas (contra o computador e online) somam no máximo 1.500 por dia. Troque as moedas por pacotes na Loja.</p>
     </div>`);
 }
 
@@ -744,7 +781,9 @@ function openTerms() {
         <li><b>Dados coletados:</b> nome e e-mail, para criar e identificar a conta. A senha nunca é enviada: o app envia só uma chave derivada dela, guardada com proteção adicional no servidor.</li>
         <li><b>Uso:</b> salvar a coleção, permitir trocas e partidas entre jogadores e liberar brindes. Outros jogadores veem apenas o seu nome e o nome do seu clube.</li>
         <li><b>Seus direitos (LGPD):</b> pedir acesso, correção ou exclusão da conta a qualquer momento pelos canais da Versatte.</li>
-        <li><b>Brindes:</b> sujeitos à disponibilidade e às regras da campanha.</li>
+        <li><b>Brindes:</b> sujeitos à disponibilidade e às regras da campanha. Os marcos de 25%, 50% e 75% dão cupons; o prêmio físico vem ao completar a coleção.</li>
+        <li><b>CPF no prêmio físico:</b> para resgatar um prêmio físico, a conta informa o CPF. Ele serve só para garantir 1 prêmio físico por CPF em cada coleção: guardamos apenas um código derivado do CPF, que não permite recuperar o número. A entrega é combinada pela Versatte.</li>
+        <li><b>Trocas:</b> só cartas repetidas entram em troca; cada conta fica sempre com pelo menos 1 cópia de cada carta.</li>
         <li><b>Idade mínima: ${MIN_AGE} anos.</b> O jogo tem pacotes de cartas sorteadas que podem ser comprados com dinheiro e não é destinado a crianças nem a adolescentes. No cadastro, a data de nascimento é usada só para conferir a idade e não é guardada: guardamos apenas o registro de que a conta declarou ser maior de idade.</li>
         <li><b>Compras:</b> pagas na InfinitePay, por Pix ou cartão de crédito. Os dados do cartão ficam com a InfinitePay e não passam pelo Versatte. Os pacotes entram na conta depois que o pagamento é confirmado. Limite de ${fmtMoney(SHOP.limitPerDay)} por dia por conta. Em caso de estorno, os pacotes ainda não abertos daquela compra são retirados da conta.</li>
         <li><b>Probabilidades:</b> as chances de cada raridade ficam na Loja, sempre visíveis.</li>

@@ -37,6 +37,12 @@ async function hmac(chaveBytes, texto) {
   return crypto.subtle.sign('HMAC', k, enc.encode(texto));
 }
 
+/** "Impressão" do CPF para garantir 1 prêmio físico por CPF sem guardar o número: HMAC com o segredo do servidor. */
+export async function cpfHash(cpf, segredo) {
+  if (!segredo) throw new Error('segredo do CPF não configurado');
+  return b64(new Uint8Array(await hmac(enc.encode(segredo), 'cpf:' + String(cpf).replace(/\D/g, ''))));
+}
+
 /** Guarda uma chave derivada: HMAC com sal sorteado por usuário. */
 export async function selarChave(chave) {
   const sal = crypto.getRandomValues(new Uint8Array(TAMANHO_SAL));

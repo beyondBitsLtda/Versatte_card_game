@@ -27,9 +27,10 @@ export async function buyE(offerId) {
   applyProfile((await api('POST', '/loja/comprar', { oferta: offerId })).perfil);
 }
 
-export async function claimE(prizeId) {
+/** Resgata um prêmio. Prêmio físico online exige o CPF (o servidor guarda só um código derivado dele). */
+export async function claimE(prizeId, cpf = null) {
   if (!isOnline()) { const code = applyClaim(state, prizeId, { now: now() }); save(); return code; }
-  const r = await api('POST', '/premio/resgatar', { premio: prizeId });
+  const r = await api('POST', '/premio/resgatar', cpf ? { premio: prizeId, cpf } : { premio: prizeId });
   applyProfile(r.perfil);
   return r.codigo;
 }

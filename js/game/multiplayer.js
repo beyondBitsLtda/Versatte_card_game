@@ -159,7 +159,7 @@ export function onlineView(app) {
       <button class="btn primary wide" data-novo-torneio>${icon.trophy} Criar torneio online</button>
       <div class="ot-intro">
         <div class="ot-3d" data-trophy="online" data-spin="0.9"></div>
-        <div><b>Copa Online dos Amigos</b><small>Convide até 7 jogadores. As vagas que faltarem viram robôs. Campeão leva ${ONLINE_REWARDS.cupChampion} moedas + pacote premium e o troféu online.</small><span>🏆 Seus títulos online: <b>${state.onlineTrophies || 0}</b></span></div>
+        <div><b>Copa Online dos Amigos</b><small>Convide até 7 jogadores. As vagas que faltarem viram robôs. Campeão leva ${ONLINE_REWARDS.cupChampion} moedas + pacote premium e o troféu online (as moedas entram no limite diário de 1.500).</small><span>🏆 Seus títulos online: <b>${state.onlineTrophies || 0}</b></span></div>
       </div>
       ${section('Seus torneios', torneios.map(t => `
         <div class="inv">
@@ -382,6 +382,7 @@ export async function openTrade(id) {
   const mine = () => (t.a === myId ? { offer: t.oferta_a, ok: t.ok_a, name: t.nome_a } : { offer: t.oferta_b, ok: t.ok_b, name: t.nome_b });
   const theirs = () => (t.a === myId ? { offer: t.oferta_b, ok: t.ok_b, name: t.nome_b } : { offer: t.oferta_a, ok: t.ok_a, name: t.nome_a });
   const countIn = uid => myOffer.filter(o => o.uid === uid).reduce((s, o) => s + o.n, 0);
+  const livres = uid => Math.max(0, (state.owned[uid]?.n || 0) - 1);   // cópias que podem ir para a troca (fica 1)
   const slot = (o, removable) => {
     const c = CARD_BY_UID[o.uid]; if (!c) return '';
     return `<button class="tr-card" ${removable ? `data-tira="${o.uid}"` : ''}>${cardHTML(c, { size: 'sm' })}${o.n > 1 ? `<span class="count-badge">×${o.n}</span>` : ''}</button>`;
@@ -391,8 +392,8 @@ export async function openTrade(id) {
     if (!t) { root.innerHTML = `<div class="empty">${icon.clock}<span>Abrindo troca…</span></div>`; return; }
     const M = mine(), T = theirs();
     if (!dirty) myOffer = M.offer.map(o => ({ ...o }));
-    const cards = ALL_CARDS.filter(c => (state.owned[c.uid]?.n || 0) > 0 && (filter === 'all' || filter === 'dupes' ? true : c.collection === filter))
-      .filter(c => filter !== 'dupes' || state.owned[c.uid].n > 1)
+    // regra v4: só cartas repetidas entram em troca; a conta fica sempre com 1 cópia
+    const cards = ALL_CARDS.filter(c => livres(c.uid) > 0 && (filter === 'all' || c.collection === filter))
       .sort((a, b) => RARITIES[b.rarity].order - RARITIES[a.rarity].order);
     const empty = !myOffer.length && !T.offer.length;
     root.innerHTML = `
@@ -414,19 +415,19 @@ export async function openTrade(id) {
         <button class="btn ghost" data-cancelar-troca>Cancelar troca</button>
         <button class="btn primary big" data-confirmar ${M.ok || empty || dirty ? 'disabled' : ''}>${M.ok ? 'Confirmado ✔' : 'Confirmar troca'}</button>
       </div>
-      <div class="section-head"><h3>Sua coleção</h3><span class="muted">${isDesk() ? 'clique' : 'toque'} para oferecer</span></div>
+      <div class="section-head"><h3>Suas repetidas</h3><span class="muted">${isDesk() ? 'clique' : 'toque'} para oferecer · você fica sempre com 1 cópia</span></div>
       <div class="filters">
-        ${[['all', 'Todas'], ['dupes', 'Repetidas'], ...COLLECTIONS.map(c => [c.id, c.short])].map(([k, l]) => `<button class="chip ${filter === k ? 'on' : ''}" data-filtro="${k}">${esc(l)}</button>`).join('')}
+        ${[['all', 'Todas'], ...COLLECTIONS.map(c => [c.id, c.short])].map(([k, l]) => `<button class="chip ${filter === k ? 'on' : ''}" data-filtro="${k}">${esc(l)}</button>`).join('')}
       </div>
       <div class="album-grid tr-mine">
         ${cards.map(c => {
-          const have = state.owned[c.uid].n, used = countIn(c.uid);
-          return `<button class="slot-owned tr-pick ${used ? 'used' : ''}" data-poe="${c.uid}" data-lazy="${c.uid}" ${used >= have ? 'disabled' : ''}>${used ? `<span class="tr-in">na mesa ×${used}</span>` : ''}</button>`;
-        }).join('') || '<p class="muted">Você ainda não tem cartas.</p>'}
+          const used = countIn(c.uid);
+          return `<button class="slot-owned tr-pick ${used ? 'used' : ''}" data-poe="${c.uid}" data-lazy="${c.uid}" ${used >= livres(c.uid) ? 'disabled' : ''}>${used ? `<span class="tr-in">na mesa ×${used}</span>` : ''}</button>`;
+        }).join('') || '<p class="muted">Você ainda não tem cartas repetidas para trocar.</p>'}
       </div>`;
     // a coleção inteira é redesenhada a cada mudança na mesa: as cartas entram sob demanda
     lazy?.stop();
-    lazy = lazyCards(root, uid => cardHTML(CARD_BY_UID[uid], { size: 'sm', count: state.owned[uid].n - countIn(uid) }), { root: ov.node });
+    lazy = lazyCards(root, uid => cardHTML(CARD_BY_UID[uid], { size: 'sm', count: livres(uid) - countIn(uid) }), { root: ov.node });
   }
 
   async function sendOffer() {
@@ -553,12 +554,19 @@ export async function watchMatch(id) {
     const wasSeen = !!p[lado === 0 ? 'vista_casa' : 'vista_fora'];
     let rw = live ? null : p.recompensa?.[myId] || null, marked = wasSeen;
     const markSeen = async () => { if (!marked) { marked = true; await api('POST', `/partidas/${id}/vista`).catch(() => {}); } };
+    // moedas online entram no teto diário (regra v4): mostra o que de fato entrou (o servidor guarda em pagoOnline)
+    const noTeto = async r => {
+      if (!r?.coins) return r;
+      await refreshProfile().catch(() => {});
+      const pago = state.pagoOnline?.[id];
+      return pago != null && pago < r.coins ? { ...r, coins: pago, lines: [...r.lines, ['Limite diário de moedas', pago - r.coins]] } : r;
+    };
     if (live) await countdown(src);
     await (estilo === 'texto' ? playTextMatch : playMatch)({
       src,
       context: { title: p.tipo === 'torneio' ? `Torneio online · rodada ${(p.rodada ?? 0) + 1}` : 'Amistoso online', subtitle: live ? 'Ao vivo' : `${src.home.name} x ${src.away.name}` },
-      onFinish: async () => { if (live) rw = src.reward?.[myId] || null; await markSeen(); },
-      onResultHtml: () => (rw ? `<div class="mr-rew"><div class="rw-lines">${rw.lines.map(([l, v], i) => `<div class="rwl" style="--i:${i}"><span>${esc(l)}</span><b>+${v}</b></div>`).join('')}</div><div class="rw">${icon.coin}<b data-count="${rw.coins}">+0</b><span>moedas</span></div></div>` : ''),
+      onFinish: async () => { if (live) rw = src.reward?.[myId] || null; rw = await noTeto(rw); await markSeen(); },
+      onResultHtml: () => (rw ? `<div class="mr-rew"><div class="rw-lines">${rw.lines.map(([l, v], i) => `<div class="rwl" style="--i:${i}"><span>${esc(l)}</span><b>${v < 0 ? `−${-v}` : `+${v}`}</b></div>`).join('')}</div><div class="rw">${icon.coin}<b data-count="${rw.coins}">+0</b><span>moedas</span></div></div>` : ''),
     });
     await markSeen();
     if (!wasSeen) {

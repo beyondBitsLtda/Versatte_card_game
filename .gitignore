@@ -1,0 +1,5 @@
+# estudos de viabilidade têm custos e margens: não versionar (repositório público)
+docs/*Estudo_de_Viabilidade*
+
+# cache do Python (tools/)
+__pycache__/

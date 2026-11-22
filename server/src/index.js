@@ -8,12 +8,12 @@
 //  As regras do jogo vêm dos MESMOS módulos do app (../../js),
 //  então app e servidor nunca discordam.
 // ============================================================
-import { criarToken, lerToken, selarChave, conferirChave, chaveValida } from './crypto.js';
+import { criarToken, lerToken, selarChave, conferirChave, chaveValida, cpfHash } from './crypto.js';
 import {
   normalizeProfile, newProfile, applyOpenPack, applyExchange, applyPurchase, applyClaim, dayKeyBR, EconomyError, addCardTo,
-  paidOffer, applyPaidOrder, revertPaidOrder, ageOn,
+  paidOffer, applyPaidOrder, revertPaidOrder, ageOn, cpfValido, prizeStatusOf,
 } from '../../js/economy-core.js';
-import { ALL_CARDS, COLLECTION_BY_ID, RARITIES, MIN_AGE, SHOP } from '../../js/data.js';
+import { ALL_CARDS, COLLECTION_BY_ID, RARITIES, MIN_AGE, SHOP, PRIZES } from '../../js/data.js';
 import { HttpError, erro } from './erros.js';
 import { pagamentosAtivos, criarLink, conferir, urlInfinitePay } from './pagamentos.js';
 import {
@@ -150,26 +150,54 @@ async function liquidar(db, env, ped, refs = {}) {
   return ped;
 }
 
-// ---------------- recompensas de partidas offline (anti-trapaça básica) ----------------
+// ---------------- recompensas de partidas (anti-trapaça básica) ----------------
+// Teto diário único de moedas de partida: offline (Modo Clube), amistosos e torneios online
+// somam juntos (regra v4: impede "farm" de moedas com partidas online combinadas).
 const LIMITES = {
   partida: { maxMoedas: 120, intervaloMs: 15000 },
   amistoso: { maxMoedas: 60, intervaloMs: 15000 },
   campeonato: { maxMoedas: 400, intervaloMs: 0 },
   diaMoedas: 1500, diaPacotes: 3,
 };
+/** Contadores do dia (moedas e pacotes de recompensa); preserva os outros controles guardados em `limites`. */
+function limitesDoDia(d, today) {
+  if (!d.limites || d.limites.dia !== today) d.limites = { ...(d.limites || {}), dia: today, moedas: 0, pacotes: 0, ultimo: 0 };
+  return d.limites;
+}
+/** Credita moedas de partida/torneio dentro do teto diário. Devolve quanto entrou. */
+function moedasNoTeto(d, moedas, today) {
+  const L = limitesDoDia(d, today);
+  const m = Math.max(0, Math.min(Math.floor(+moedas || 0), LIMITES.diaMoedas - L.moedas));
+  d.coins += m; L.moedas += m;
+  return m;
+}
 function aplicarRecompensa(d, { moedas, pacote, motivo }, today, now) {
   const lim = LIMITES[motivo];
   if (!lim) erro(400, 'motivo', 'Motivo inválido');
-  const L = d.limites && d.limites.dia === today ? d.limites : { dia: today, moedas: 0, pacotes: 0, ultimo: 0 };
+  const L = limitesDoDia(d, today);
   if (lim.intervaloMs && now - (L.ultimo || 0) < lim.intervaloMs) erro(429, 'rapido', 'Partidas rápidas demais para recompensa');
-  let m = Math.max(0, Math.min(Math.floor(+moedas || 0), lim.maxMoedas, LIMITES.diaMoedas - L.moedas));
+  const m = moedasNoTeto(d, Math.min(Math.floor(+moedas || 0), lim.maxMoedas), today);
   let pack = null;
   if (pacote && ['basico', 'premium', 'lendario'].includes(pacote) && motivo !== 'amistoso' && L.pacotes < LIMITES.diaPacotes) pack = pacote;
-  d.coins += m; L.moedas += m;
   if (pack) { if (pack === 'premium') d.premiumPacks++; else d.inv[pack] = (d.inv[pack] || 0) + 1; L.pacotes++; }
   if (motivo !== 'campeonato') L.ultimo = now;
-  d.limites = L;
   return { moedas: m, pacote: pack, limitado: m < (+moedas || 0) };
+}
+
+// ---------------- prêmio físico: 1 por CPF em cada coleção ----------------
+/**
+ * Reserva o CPF para o prêmio físico antes do resgate. Guarda só um HMAC do CPF (o número nunca
+ * chega ao banco). A reserva é desta conta: repetir com o mesmo CPF e o mesmo prêmio é aceito.
+ */
+async function reservarCpf(db, env, me, premio, cpf) {
+  if (!cpfValido(cpf)) erro(400, 'cpf', 'Informe um CPF válido para resgatar o prêmio físico.');
+  const atual = await lerPerfil(db, me);
+  if (prizeStatusOf(atual.dados, premio) !== 'ready') return;          // applyClaim recusa com a mensagem certa
+  const segredo = env.VERSATTE_CPF_SEGREDO || env.VERSATTE_SESSAO_SECRET;
+  const ok = await db.rpc('versatte_premio_cpf', {
+    p_hash: await cpfHash(cpf, segredo), p_colecao: premio.collection || 'kit', p_usuario: me, p_premio: premio.id,
+  });
+  if (!ok) erro(409, 'cpf-usado', 'Este CPF já resgatou o prêmio físico desta coleção.');
 }
 
 // ---------------- debug (só contas admin) ----------------
@@ -196,6 +224,7 @@ function aplicarDebug(d, body, now) {
     }
     case 'todas': ALL_CARDS.forEach(c => { if (!d.owned[c.uid]) add(c.uid); }); break;
     case 'cartas': (body.uids || []).forEach(uid => { if (!d.owned[uid]) add(uid); }); break;
+    case 'copias': (body.uids || []).slice(0, 50).forEach(uid => { if (ALL_CARDS.some(c => c.uid === uid)) add(uid); }); break;   // +1 cópia (testes de troca)
     case 'resgates': d.claimed = {}; break;
     case 'resetar': Object.keys(d).forEach(k => delete d[k]); Object.assign(d, newProfile()); break;
     default: erro(400, 'acao', 'Ação de debug desconhecida');
@@ -366,6 +395,8 @@ async function rotear(req, env, db, url) {
     return { perfil: publicoPerfil(perfil) };
   }
   if (m === 'POST' && path === '/premio/resgatar') {
+    const premio = PRIZES.find(x => x.id === body.premio);
+    if (premio?.physical) await reservarCpf(db, env, me, premio, body.cpf);
     const { out, perfil } = await mudarPerfil(db, me, d => applyClaim(d, body.premio, { now }));
     return { codigo: out, perfil: publicoPerfil(perfil) };
   }
@@ -436,10 +467,14 @@ async function rotear(req, env, db, url) {
   }
   if (m === 'POST' && (r = path.match(/^\/trocas\/(\d+)\/oferta$/))) {
     const p = await lerPerfil(db, me);
-    const oferta = [];
+    const oferta = [], naMesa = {};
     for (const it of (body.oferta || []).slice(0, 12)) {
       const n = Math.max(1, Math.floor(+it.n || 1));
-      if ((p.dados.owned[it.uid]?.n || 0) < n) erro(400, 'carta', 'Você não tem essa carta');
+      const tem = p.dados.owned[it.uid]?.n || 0;
+      naMesa[it.uid] = (naMesa[it.uid] || 0) + n;
+      if (tem < naMesa[it.uid]) erro(400, 'carta', 'Você não tem essa carta');
+      // regra v4: só cartas repetidas entram em troca (fica sempre 1 cópia na conta)
+      if (tem - naMesa[it.uid] < 1) erro(400, 'repetida', 'Só cartas repetidas entram em troca: você fica sempre com 1 cópia.');
       oferta.push({ uid: it.uid, n });
     }
     return await db.rpc('versatte_troca_oferta', { p_id: +r[1], p_usuario: me, p_oferta: oferta });
@@ -598,11 +633,24 @@ function recompensasDe(p, resultado) {
   if (p.fora) r[p.fora] = onlineReward(resultado, 1);
   return r;
 }
-/** Credita a diferença entre a recompensa nova e a já paga (desistência depois do fim troca o resultado). */
-async function creditar(db, nova, antiga = {}) {
+/**
+ * Credita a recompensa online de cada jogador dentro do teto diário de moedas (regra v4).
+ * Guarda no perfil quanto já pagou por partida (pagoOnline), porque a desistência depois do fim
+ * troca o resultado: aí só se paga ou desconta a diferença do que de fato entrou.
+ */
+async function creditar(db, partidaId, nova, antiga = {}) {
+  const today = dayKeyBR();
   for (const uid of new Set([...Object.keys(nova), ...Object.keys(antiga)])) {
-    const delta = (nova[uid]?.coins || 0) - (antiga[uid]?.coins || 0);
-    if (delta) await mudarPerfil(db, uid, d => { d.coins = Math.max(0, d.coins + delta); });
+    const alvo = nova[uid]?.coins || 0;
+    await mudarPerfil(db, uid, d => {
+      const pagos = { ...(d.pagoOnline || {}) };
+      const pago = pagos[partidaId] ?? (antiga[uid]?.coins || 0);     // partida paga antes desta regra: vale a recompensa antiga
+      let novo = pago;
+      if (alvo > pago) novo = pago + moedasNoTeto(d, alvo - pago, today);
+      else if (alvo < pago) { d.coins = Math.max(0, d.coins - (pago - alvo)); novo = alvo; }
+      pagos[partidaId] = novo;
+      d.pagoOnline = Object.fromEntries(Object.entries(pagos).slice(-30));   // ids numéricos: ficam as 30 partidas mais recentes
+    });
   }
 }
 
@@ -621,7 +669,7 @@ async function finalizarPartida(db, p, { torneio = true } = {}) {
     const dados = { fase: 'fim', resultado, estado: null, recompensa, encerrada_em: iso() };
     const v = await salvarPartida(db, p, dados);
     if (v != null) {
-      await creditar(db, recompensa);
+      await creditar(db, p.id, recompensa);
       if (torneio && p.torneio_id) await fecharRodada(db, p.torneio_id).catch(e => console.error('[torneio]', e));
       return { ...p, ...dados, versao: v };
     }
@@ -648,7 +696,7 @@ async function desistirPartida(db, p, me, min) {
     const dados = { fase: 'fim', resultado, estado: null, recompensa, encerrada_em: p.encerrada_em || iso() };
     const v = await salvarPartida(db, p, dados);
     if (v != null) {
-      await creditar(db, recompensa, p.fase === 'fim' ? p.recompensa : {});
+      await creditar(db, p.id, recompensa, p.fase === 'fim' ? p.recompensa : {});
       if (p.torneio_id) await fecharRodada(db, p.torneio_id).catch(e => console.error('[torneio]', e));
       return { ...p, ...dados, versao: v };
     }
@@ -762,10 +810,11 @@ async function mudarTorneioPremiando(db, id, fn) {
 const fecharRodada = (db, id) => mudarTorneioPremiando(db, id, t => fecharRodadaEm(db, t));
 
 async function premiarTorneio(db, t) {
+  const today = dayKeyBR();
   for (const h of t.participantes.filter(p => p.tipo === 'humano')) {
     const champ = h.id === t.campeao, vice = h.id === t.vice;
     await mudarPerfil(db, h.id, d => {
-      d.coins += champ ? ONLINE_REWARDS.cupChampion : vice ? ONLINE_REWARDS.cupVice : ONLINE_REWARDS.cupPart;
+      moedasNoTeto(d, champ ? ONLINE_REWARDS.cupChampion : vice ? ONLINE_REWARDS.cupVice : ONLINE_REWARDS.cupPart, today);   // regra v4: no teto diário
       if (champ) { d.premiumPacks++; d.onlineTrophies = (d.onlineTrophies || 0) + 1; }
     });
   }

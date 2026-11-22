@@ -31,14 +31,16 @@ Com o jogo aberto em `http://127.0.0.1:8765` (por exemplo, `python -m http.serve
    cp .env.example .env    # preencha SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY
    npm run migrar
    ```
-   Aplica `db/001_versatte.sql`, `db/002_partida_ao_vivo.sql` e `db/003_pagamentos.sql`, nessa ordem (todas são aditivas e podem rodar de novo). Alternativa: colar os arquivos no SQL Editor do Studio, na mesma ordem.
+   Aplica `db/001_versatte.sql`, `db/002_partida_ao_vivo.sql`, `db/003_pagamentos.sql` e `db/004_regras_v4.sql`, nessa ordem (todas são aditivas e podem rodar de novo). Alternativa: colar os arquivos no SQL Editor do Studio, na mesma ordem. A `004` (troca só de repetidas e 1 prêmio físico por CPF) precisa estar no banco **antes** do deploy do Worker que a usa.
 3. **Segredos do Worker** (não ficam no repositório):
    ```bash
    npx wrangler login
    npx wrangler secret put SUPABASE_URL                # https://banco.beyond.dev.br
    npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
    npx wrangler secret put VERSATTE_SESSAO_SECRET      # gere com: node -e "console.log(crypto.randomUUID()+crypto.randomUUID())"
+   npx wrangler secret put VERSATTE_CPF_SEGREDO        # recomendado; gere do mesmo jeito
    ```
+   `VERSATTE_CPF_SEGREDO` é a chave do HMAC do CPF (prêmio físico). Sem ele, o Worker usa o `VERSATTE_SESSAO_SECRET`. **Não troque essa chave depois que houver resgates:** os CPFs já registrados deixariam de bater e poderiam resgatar de novo.
 4. **Deploy:** `npm run deploy`. Isso cria o Worker `versatte-api` e o domínio `api-versatte.beyond.dev.br`. Para usar outro domínio, ajuste `routes` em `wrangler.jsonc` e `API_URL` em `js/config.js`.
 5. **Conferir:** `https://api-versatte.beyond.dev.br/saude` deve responder `{"ok":true}`. No jogo, a tela de login passa a mostrar "Servidor online".
 6. **Administradores** (liberam o modo debug online):

@@ -44,6 +44,14 @@ export function newProfile() {
   return normalizeProfile({ premiumPacks: 1, coins: COINS.welcome });
 }
 
+/** CPF válido: 11 dígitos, não repetidos, com os dois dígitos verificadores corretos (aceita com ou sem máscara). */
+export function cpfValido(cpf) {
+  const d = String(cpf || '').replace(/\D/g, '');
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const dv = n => { let s = 0; for (let i = 0; i < n; i++) s += +d[i] * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
+  return dv(9) === +d[9] && dv(10) === +d[10];
+}
+
 /** Dia (AAAA-MM-DD) no fuso de Brasília — o pacote grátis vira à meia-noite daqui. */
 export function dayKeyBR(t = Date.now()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
