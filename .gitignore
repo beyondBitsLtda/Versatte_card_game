@@ -1,4 +1,6 @@
-# estudos de viabilidade têm custos e margens: não versionar (repositório público)
+# documentos internos (estudo de viabilidade com custos e margens, regras para revisão do jurídico):
+# não versionar, porque o repositório é público e o GitHub Pages publica tudo
+docs/*.docx
 docs/*Estudo_de_Viabilidade*
 
 # cache do Python (tools/)
