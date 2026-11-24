@@ -854,10 +854,10 @@ export const IMAGENS = {
   'jf-senhor-fantastico': { src: 'assets/cartas/doomsday/doomsday-senhor-raposastico.jpg', modo: 'cobrir', y: '9%' },  // #02 Senhor Raposástico (Senhor Fantástico) · Líder dos heróis · Especial · arte em quadrinho, carta inteira
   'jf-doutor-destino': 'assets/cartas/doomsday/doomsday-urubu-von-doom.webp',  // #03 Urubu von Doom (Doutor Destino) · Vilão supremo · Especial · arte em quadrinho recortada
   'jf-capitao-america': 'assets/cartas/doomsday/doomsday-capitao-mosqueterica.webp',  // #04 Capitão Mosquetérica (Capitão América) · Capitão · Muito rara · arte em quadrinho recortada
-  'jf-homem-aranha': 'assets/cartas/mascotes/masc-bot.jpg',  // #05 Homem-Biriba (Homem-Aranha) · Herói ágil · Muito rara
-  'jf-hulk': 'assets/cartas/mascotes/masc-pal.jpg',  // #06 Incrível Porcão (Hulk) · Força bruta · Muito rara
-  'jf-thor': 'assets/cartas/mascotes/masc-flu.jpg',  // #07 Thorreirinho (Thor) · Guerreiro nobre · Muito rara
-  'jf-surfista-prateado': 'assets/cartas/mascotes/masc-san.jpg',  // #08 Baleia Prateada (Surfista Prateado) · Arauto cósmico · Rara
+  'jf-homem-aranha': { src: 'assets/cartas/doomsday/doomsday-homem-biriba.jpg', modo: 'cobrir' },  // arte em quadrinho, carta inteira · #05 Homem-Biriba (Homem-Aranha) · Herói ágil · Muito rara
+  'jf-hulk': { src: 'assets/cartas/doomsday/doomsday-incrivel-porcao.jpg', modo: 'cobrir', y: '5%' },  // arte em quadrinho, carta inteira · #06 Incrível Porcão (Hulk) · Força bruta · Muito rara
+  'jf-thor': 'assets/cartas/doomsday/doomsday-thorreirinho.webp',  // arte em quadrinho recortada · #07 Thorreirinho (Thor) · Guerreiro nobre · Muito rara
+  'jf-surfista-prateado': { src: 'assets/cartas/doomsday/doomsday-baleia-prateada.jpg', modo: 'cobrir', y: '7%' },  // arte em quadrinho, carta inteira · #08 Baleia Prateada (Surfista Prateado) · Arauto cósmico · Rara
   'jf-magneto': 'assets/cartas/mascotes/masc-cfc.jpg',  // #09 Magnetovô (Magneto) · Vilão · Rara
   'jf-soldado-invernal': 'assets/cartas/mascotes/masc-gre.jpg',  // #10 Mosqueteiro Invernal (Soldado Invernal) · Anti-herói · Rara
   'jf-namor': 'assets/cartas/mascotes/masc-vas.jpg',  // #11 Namirante (Namor) · Anti-herói · Rara

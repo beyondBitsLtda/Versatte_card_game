@@ -3,5 +3,8 @@
 docs/*.docx
 docs/*Estudo_de_Viabilidade*
 
+# originais das artes (PNG grandes): o jogo usa as versões tratadas em assets/cartas/doomsday
+assets/DOOMSDAY/
+
 # cache do Python (tools/)
 __pycache__/
