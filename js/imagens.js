@@ -863,9 +863,9 @@ export const IMAGENS = {
   'jf-namor': 'assets/cartas/mascotes/masc-vas.jpg',  // #11 Namirante (Namor) · Anti-herói · Rara
   'jf-pantera-negra': 'assets/cartas/mascotes/masc-vit.jpg',  // #12 Pantera da Barra (Pantera Negra) · Realeza · Rara
   'jf-doutor-estranho': 'assets/cartas/mascotes/masc-sao.jpg',  // #13 Santo Estranho (Doutor Estranho) · Mago supremo · Rara
-  'jf-ciclope': 'assets/cartas/mascotes/masc-bah.jpg',  // #14 Ciclope Tricolor (Ciclope) · Comandante · Comum
-  'jf-coisa': 'assets/cartas/mascotes/masc-rbb.jpg',  // #15 Coisa Loka (Coisa) · Muralha · Comum
-  'jf-dentes-de-sabre': 'assets/cartas/mascotes/masc-mir.jpg',  // #16 Dentes-de-Caipira (Dentes-de-Sabre) · Vilão · Comum
+  'jf-ciclope': { src: 'assets/cartas/doomsday/doomsday-ciclope-tricolor.webp', modo: 'cobrir', y: '8%' },  // arte recortada, carta inteira · #14 Ciclope Tricolor (Ciclope) · Comandante · Comum
+  'jf-coisa': { src: 'assets/cartas/doomsday/doomsday-coisa-loka.webp', modo: 'cobrir', y: '8%' },  // arte recortada, carta inteira · #15 Coisa Loka (Coisa) · Muralha · Comum
+  'jf-dentes-de-sabre': { src: 'assets/cartas/doomsday/doomsday-dentes-de-caipira.jpg', modo: 'cobrir', y: '5%' },  // arte em quadrinho, carta inteira · #16 Dentes-de-Caipira (Dentes-de-Sabre) · Vilão · Comum
   'jf-gaviao-arqueiro': 'assets/cartas/mascotes/masc-cha.jpg',  // #17 Gavião Condá (Gavião Arqueiro) · Atirador · Comum
   'jf-capita-marvel': 'assets/cartas/mascotes/masc-rem.jpg',  // #18 Leoa Marvel (Capitã Marvel) · Força cósmica · Comum
   'jf-noturno': 'assets/cartas/mascotes/masc-int.jpg',  // #19 Saciturno (Noturno) · Teleportador · Comum

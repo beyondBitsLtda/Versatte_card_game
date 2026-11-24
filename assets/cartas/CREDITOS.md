@@ -907,8 +907,9 @@ Teste autorizado pelo dono do projeto: imagens sem licença livre (marcadas "nã
 Artes enviadas pela equipe do projeto em 19/11/2026. Galo e Raposa: recortadas na proporção da carta (63:88) e usadas na carta
 inteira. Urubu e Mosqueteiro: fundo removido (personagem recortado sobre o fundo da carta).
 Em 24/11/2026: Cão-Aranha, Porco e Baleia (cena inteira, recortadas na proporção da carta) e Guerreirinho (fundo removido).
+Depois: Leão do Mirassol (cena inteira), Super-Herói Tricolor e Touro Rochoso (fundo removido, personagem cobrindo a carta).
 Autoria e direitos não informados: confirme antes do lançamento. Os personagens (Wolverine, Senhor Fantástico/Quarteto
-Fantástico, Doutor Destino, Capitão América, Homem-Aranha, Hulk, Thor, Surfista Prateado) são marcas da Marvel/Disney; a arte da raposa trazia a faixa "THE FANTASTIC FOUR PIN-UP PAGE!", removida no recorte.
+Fantástico, Doutor Destino, Capitão América, Homem-Aranha, Hulk, Thor, Surfista Prateado, Ciclope, Coisa, Dentes-de-Sabre) são marcas da Marvel/Disney; a arte da raposa trazia a faixa "THE FANTASTIC FOUR PIN-UP PAGE!", removida no recorte.
 
 | Carta | Arquivo | Fonte | Autor | Licença |
 |---|---|---|---|---|
@@ -920,3 +921,6 @@ Fantástico, Doutor Destino, Capitão América, Homem-Aranha, Hulk, Thor, Surfis
 | Incrível Porcão (Hulk) · Muito rara | `doomsday/doomsday-incrivel-porcao.jpg` | Arte enviada pela equipe do projeto (gerada no ChatGPT) | não informado | não informada (somente teste) |
 | Thorreirinho (Thor) · Muito rara | `doomsday/doomsday-thorreirinho.webp` | Arte enviada pela equipe do projeto (gerada no ChatGPT) | não informado | não informada (somente teste) |
 | Baleia Prateada (Surfista Prateado) · Rara | `doomsday/doomsday-baleia-prateada.jpg` | Arte enviada pela equipe do projeto (gerada no ChatGPT) | não informado | não informada (somente teste) |
+| Ciclope Tricolor (Ciclope) · Comum | `doomsday/doomsday-ciclope-tricolor.webp` | Arte enviada pela equipe do projeto (gerada no ChatGPT) | não informado | não informada (somente teste) |
+| Coisa Loka (Coisa) · Comum | `doomsday/doomsday-coisa-loka.webp` | Arte enviada pela equipe do projeto (gerada no ChatGPT) | não informado | não informada (somente teste) |
+| Dentes-de-Caipira (Dentes-de-Sabre) · Comum | `doomsday/doomsday-dentes-de-caipira.jpg` | Arte enviada pela equipe do projeto (gerada no ChatGPT) | não informado | não informada (somente teste) |
