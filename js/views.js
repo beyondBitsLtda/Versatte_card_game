@@ -1,5 +1,5 @@
 // Telas do app. Cada view recebe `app` = { go(route, params), refresh(), open(collectionId, type) }.
-import { COLLECTIONS, COLLECTION_BY_ID, CARD_BY_UID, RARITIES, RARITY_ORDER, PRIZES, SHOP, PACKS, UPCOMING, ALL_CARDS, POSITIONS, CREST_MORAL, PACK_TYPES, PACK_STYLE, COINS, MIN_AGE } from './data.js';
+import { COLLECTIONS, COLLECTION_BY_ID, CARD_BY_UID, RARITIES, RARITY_ORDER, PRIZES, SHOP, PACKS, UPCOMING, ALL_CARDS, POSITIONS, CREST_MORAL, PACK_TYPES, PACK_STYLE, COINS, MIN_AGE, FREE_BONUS } from './data.js';
 import { ageOn, dayKeyBR, cpfValido } from './economy-core.js';
 import { openCheckout, realPayments, fillOrders, markAdultDevice } from './pagamento.js';
 import { state, save, progress, ownedCount, freeAvailable, msToNextFree, prizeStatus, claimPrize, packCount, addPacks, totalPacks } from './state.js';
@@ -8,7 +8,7 @@ import { packHTML } from './pack.js';
 import { packOdds } from './gacha.js';
 import { attachTilt, sfx, haptic, confetti, enableGyro, centerOf, burst } from './fx.js';
 import { exchangeE, claimE } from './net/economy.js';
-import { isOnline, me as onlineMe, login, signup, logout, serverUp } from './net/online.js';
+import { isOnline, isAdmin, me as onlineMe, login, signup, logout, serverUp, takeBlockMessage } from './net/online.js';
 import { icon, esc, el, sheet, overlay, toast, fmtMoney, fmtPct, fmtDate, fmtCountdown, wait } from './ui.js';
 import { carNavHtml, bindCarNav, isDesk } from './desktop.js';
 
@@ -110,8 +110,19 @@ export function homeView(app) {
   const car = node.querySelector('.pack-carousel');
   const dots = node.querySelectorAll('.dots i');
   let current = COLLECTIONS[startIdx].id;
-  const tilts = [...node.querySelectorAll('.pack3d')].map(p => attachTilt(p, { max: 14 }));
-  cleanups.push(() => tilts.forEach(s => s()));
+  // só o pacote visível fica "vivo" (inclinação e animações). Antes os 8 pacotes animavam o tempo
+  // todo, mesmo fora da tela, e a tela inicial ficava a ~10 quadros/s no celular.
+  const slides = [...node.querySelectorAll('.pack-slide')];
+  let liveIdx = -1, stopTilt = null;
+  const liveSlide = i => {
+    if (i === liveIdx) return;
+    liveIdx = i; stopTilt && stopTilt();
+    slides.forEach((s, j) => s.classList.toggle('on', j === i));
+    const pack = slides[i]?.querySelector('.pack3d');
+    stopTilt = pack ? attachTilt(pack, { max: 14, idle: false }) : null;   // inclina com toque/mouse/giroscópio; parado, só a flutuação em CSS
+  };
+  liveSlide(startIdx);
+  cleanups.push(() => stopTilt && stopTilt());
 
   requestAnimationFrame(() => { car.scrollLeft = startIdx * car.clientWidth; });
   const ticker = setInterval(() => { if (node.isConnected) syncCurrent(); }, 400);
@@ -120,6 +131,7 @@ export function homeView(app) {
   const syncCurrent = () => {
     const i = Math.max(0, Math.min(COLLECTIONS.length - 1, Math.round(car.scrollLeft / (car.clientWidth || 1))));
     dots.forEach((d, j) => d.classList.toggle('on', i === j));
+    liveSlide(i);
     const id = COLLECTIONS[i].id;
     if (id !== current) { current = id; state.lastCollection = id; save(); syncCta(); }
     return current;
@@ -190,6 +202,7 @@ export function albumView(app) {
       <div>
         <h2>${esc(col.name)}</h2>
         <p class="muted">${esc(col.tagline)}</p>
+        ${col.aviso ? `<p class="album-aviso">${icon.sparkle}<span>${esc(col.aviso)}</span></p>` : ''}
         <div class="rar-stats">
           ${RARITY_ORDER.slice().reverse().map(r => {
             const all = col.cards.filter(c => c.rarity === r);
@@ -328,7 +341,7 @@ export function cardsView(app) {
         best.classList.add('center');
         const card = best.querySelector('.card');
         card.classList.add('is-live');
-        stop = attachTilt(card, { max: 14 });
+        stop = attachTilt(card, { max: 14, idle: false });   // inclina com toque/mouse/giroscópio; parada, não gasta
         const c = CARD_BY_UID[best.dataset.uid];
         caption.innerHTML = `${rarityTag(c.rarity)}<b>${esc(c.name)}</b><span>${esc(COLLECTION_BY_ID[c.collection].name)} · #${String(c.number).padStart(2, '0')} · ×${ownedCount(c.uid)}</span><small>${isDesk() ? 'Clique na carta para ver detalhes · ← → para navegar' : 'Toque na carta para ver detalhes e curiosidades'}</small>`;
       }
@@ -589,7 +602,7 @@ export function shopView(app) {
         </tbody>
       </table>
       <ul class="fine-list">
-        <li><b>Diário:</b> ${PACKS.free.cards} cartas; ${Math.round(PACKS.free.dupBias * 100)}% de tendência a repetir cartas que você já tem.</li>
+        <li><b>Diário:</b> ${PACKS.free.cards} cartas; ${Math.round(PACKS.free.dupBias * 100)}% de tendência a repetir cartas que você já tem; ${fmtPct(FREE_BONUS.chance, 0)} de chance de 1 das cartas ser da coleção ${esc(COLLECTION_BY_ID[FREE_BONUS.collection].name)} (que fora isso só sai em pacotes premium ou lendários).</li>
         <li><b>Básico:</b> ${PACKS.basico.cards} cartas; só ${Math.round(PACKS.basico.dupBias * 100)}% de tendência a repetir.</li>
         <li><b>Premium:</b> ${PACKS.premium.cards} cartas; ${Math.round(PACKS.premium.newBoost * 100)}% de tendência a trazer cartas que faltam.</li>
         <li><b>Lendário:</b> ${PACKS.lendario.cards} cartas; a 4ª é Muito rara (80%) ou Especial (20%).</li>
@@ -690,7 +703,7 @@ export function authView(onDone) {
   let mode = 'criar';
   const node = el(`
   <section class="signup auth">
-    <img class="su-logo" src="assets/logo-versatte.png" alt="Versatte">
+    <img class="su-logo" src="assets/logo-versatte-320.webp" alt="Versatte">
     <h1 class="au-h1"></h1>
     <p class="muted au-lead"></p>
     <ul class="su-perks au-perks">
@@ -708,7 +721,7 @@ export function authView(onDone) {
       <label><span>Senha</span><input name="senha" type="password" minlength="8" autocomplete="new-password" placeholder="Mínimo de 8 caracteres"></label>
       <label class="au-nasc"><span>Data de nascimento <small>(só para conferir a idade; não fica guardada)</small></span><input name="nasc" type="date" autocomplete="bday" max="${dayKeyBR()}" min="1900-01-01"></label>
       <p class="age-note au-18"><span class="badge-18" aria-hidden="true">${MIN_AGE}+</span><span>Jogo para maiores de ${MIN_AGE} anos: tem pacotes de cartas sorteadas que podem ser comprados com dinheiro.</span></p>
-      <label class="check au-aceite"><input type="checkbox" name="aceite"><span>Li e aceito os <a href="#" data-terms>termos de uso e a política de privacidade</a>. Meus dados (nome e e-mail) são usados só para a conta do jogo.</span></label>
+      <label class="check au-aceite"><input type="checkbox" name="aceite"><span>Li e aceito os <a href="#" data-terms>termos de uso e a política de privacidade</a>. Meus dados são usados só para a conta do jogo e para a segurança dela.</span></label>
       <p class="au-err" role="alert"></p>
       <button class="btn primary big au-go" type="submit">Criar conta e ganhar bônus</button>
     </form>
@@ -731,6 +744,8 @@ export function authView(onDone) {
     $('.au-err').textContent = '';
   };
   render();
+  const bloqueio = takeBlockMessage();
+  if (bloqueio) { mode = 'entrar'; render(); $('.au-err').textContent = bloqueio; }
   serverUp().then(up => {
     $('.au-srv').innerHTML = up ? '<i class="dot-ok"></i> Servidor online' : '<i class="dot-off"></i> Servidor indisponível no momento';
     if (!up) {
@@ -780,6 +795,8 @@ function openTerms() {
       <ul>
         <li><b>Dados coletados:</b> nome e e-mail, para criar e identificar a conta. A senha nunca é enviada: o app envia só uma chave derivada dela, guardada com proteção adicional no servidor.</li>
         <li><b>Uso:</b> salvar a coleção, permitir trocas e partidas entre jogadores e liberar brindes. Outros jogadores veem apenas o seu nome e o nome do seu clube.</li>
+        <li><b>Registros de acesso e segurança:</b> guardamos data e hora, endereço IP e o tipo de aparelho e navegador de cada acesso, e o histórico das ações na conta (pacotes, trocas, partidas, resgates e compras), por até 6 meses, como pede o Marco Civil da Internet. Servem para segurança, suporte e prevenção de fraudes, e só a equipe administradora da Versatte vê.</li>
+        <li><b>Regras de convivência:</b> contas que usarem nomes ofensivos, fraudarem trocas, criarem várias contas para ganhar vantagem ou violarem estes termos podem ser suspensas por um período ou banidas. O motivo aparece para a conta ao tentar entrar.</li>
         <li><b>Seus direitos (LGPD):</b> pedir acesso, correção ou exclusão da conta a qualquer momento pelos canais da Versatte.</li>
         <li><b>Brindes:</b> sujeitos à disponibilidade e às regras da campanha. Os marcos de 25%, 50% e 75% dão cupons; o prêmio físico vem ao completar a coleção.</li>
         <li><b>CPF no prêmio físico:</b> para resgatar um prêmio físico, a conta informa o CPF. Ele serve só para garantir 1 prêmio físico por CPF em cada coleção: guardamos apenas um código derivado do CPF, que não permite recuperar o número. A entrega é combinada pela Versatte.</li>
@@ -817,6 +834,7 @@ export function openProfile(app) {
       <label class="toggle"><span>${icon.sparkle} Brilho pelo giroscópio</span><input type="checkbox" data-set="tilt" ${state.settings.tilt ? 'checked' : ''}><i></i></label>
       <label class="toggle"><span>${icon.play} Intro ao abrir o app</span><input type="checkbox" data-set="intro" ${state.settings.intro ? 'checked' : ''}><i></i></label>
       <label class="toggle"><span>${icon.bug} Modo debug</span><input type="checkbox" data-set="debug" ${state.settings.debug ? 'checked' : ''}><i></i></label>
+      ${isOnline() && isAdmin() ? `<button class="btn premium wide pf-admin" data-admin>${icon.shield} Painel do administrador</button>` : ''}
       ${isOnline()
         ? `<div class="pf-acc"><span><i class="dot-ok"></i> Conta online${onlineMe()?.admin ? ' · administrador' : ''}</span><button class="btn ghost sm" data-logout>Sair da conta</button></div>`
         : `<div class="pf-acc"><span><i class="dot-off"></i> Modo offline (demonstração)</span><button class="btn primary sm" data-login>Entrar / criar conta</button></div>`}
@@ -831,6 +849,7 @@ export function openProfile(app) {
       window.versatteLayout?.();
       return;
     }
+    if (e.target.closest('[data-admin]')) { sfx.tap(); s.close(); app.go('admin'); return; }
     if (e.target.closest('[data-logout]')) { logout(); location.hash = '#/home'; location.reload(); }
     if (e.target.closest('[data-login]')) { s.close(); app.boot({ forceAuth: true }); }
   });

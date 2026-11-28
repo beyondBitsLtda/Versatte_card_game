@@ -8,7 +8,8 @@
    ============================================================ */
 
 /* ---------- peças que só existem no computador ---------- */
-.tab.x, .side-foot, .desk-title, .car-nav { display: none; }
+.tab.x, .side-foot, .desk-title, .car-nav, .chip-adm { display: none; }
+html.desk .chip-adm { display: grid; }              /* atalho do painel do administrador: no celular fica no Perfil */
 .pf-layout { width: 100%; display: grid; gap: 6px; text-align: left; }
 .pf-layout > span { font: 700 11px var(--f-body); text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
 
@@ -57,7 +58,8 @@ html.desk .side-foot { display: grid; gap: 10px; margin-top: auto; padding-top: 
 .sf-free > div { display: flex; flex-direction: column; min-width: 0; }
 .sf-free b { font-size: 13px; color: var(--text); }
 .sf-free span { font: 700 13px var(--f-body); font-variant-numeric: tabular-nums; }
-.sf-free.on { border-color: rgba(234,91,12,.4); background: var(--orange-soft); animation: glow-o 2.4s ease-in-out infinite; }
+.sf-free.on { position: relative; border-color: rgba(234,91,12,.4); background: var(--orange-soft); }
+.sf-free.on::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0; box-shadow: 0 0 0 4px rgba(234,91,12,.1), 0 10px 24px -10px rgba(234,91,12,.55); animation: glow-fade 2.4s ease-in-out infinite; }
 .sf-free.on > svg, .sf-free.on span { color: var(--orange-text); }
 .sf-keys { margin: 0; font-size: 11.5px; color: var(--muted); text-align: center; }
 .sf-keys kbd, .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; background: var(--surface); font: 700 11px var(--f-body); color: var(--text-2); text-align: center; }

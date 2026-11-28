@@ -305,7 +305,7 @@ body:not(.signed) .tabbar { display: none; }
 .free-pill svg { width: 18px; height: 18px; flex: none; }
 .free-pill small { font: 600 11px var(--f-body); }
 .free-pill b { color: var(--text); font-variant-numeric: tabular-nums; }
-.free-pill.on { color: var(--orange-text); border-color: rgba(234,91,12,.35); background: var(--orange-soft); animation: glow-o 2.4s ease-in-out infinite; }
+.free-pill.on { position: relative; color: var(--orange-text); border-color: rgba(234,91,12,.35); background: var(--orange-soft); }
 .free-pill.on svg { color: var(--orange); }
 
 .pack-carousel { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; scrollbar-width: none; overscroll-behavior-x: contain; container-type: size; }
@@ -332,7 +332,7 @@ body:not(.signed) .tabbar { display: none; }
 .home-more { padding: 6px 16px 28px; }
 .home-more > .section-head:first-child { margin-top: 10px; }
 
-.prize-unlock { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 14px 16px; border-radius: 20px; text-align: left; background: linear-gradient(135deg, var(--gold-soft), var(--panel) 75%); border: 1px solid rgba(201,138,0,.35); box-shadow: var(--panel-shadow); animation: glow-g 2.4s ease-in-out infinite; }
+.prize-unlock { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 14px 16px; border-radius: 20px; text-align: left; background: linear-gradient(135deg, var(--gold-soft), var(--panel) 75%); border: 1px solid rgba(201,138,0,.35); box-shadow: var(--panel-shadow); }
 .prize-unlock > svg:first-child { width: 28px; height: 28px; flex: none; color: var(--gold); }
 .prize-unlock > svg:last-child { width: 18px; height: 18px; flex: none; margin-left: auto; color: var(--gold); }
 .prize-unlock div { display: flex; flex-direction: column; min-width: 0; }
@@ -427,6 +427,8 @@ body:not(.signed) .tabbar { display: none; }
 .pack3d.torn .pk-cut { opacity: 0; transition: opacity .2s; }
 .pack3d.drop { animation: packdrop .7s cubic-bezier(.55,0,.75,.2) forwards; }
 
+/* carrossel da tela inicial: só o pacote visível (.on) anima; os outros ficam parados */
+.pack-slide:not(.on) .pack3d, .pack-slide:not(.on) .pk-shadow, .pack-slide:not(.on) .pk-cut::after { animation: none; }
 @keyframes float { 50% { transform: translateY(-9px); } }
 @keyframes shadow { 50% { transform: scale(.86); opacity: .7; } }
 @keyframes cuthint { 0% { left: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { left: calc(100% - 8px); opacity: 0; } }
@@ -478,6 +480,7 @@ body:not(.signed) .tabbar { display: none; }
 .f-gem .gem { width: 100%; height: 100%; }
 .f-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 29%; padding: 3cqw 7cqw 6cqw; display: flex; flex-direction: column; justify-content: flex-end; background: linear-gradient(to top, rgba(4,7,13,.97) 50%, rgba(4,7,13,0)); }
 .f-name { font: 900 12cqw/.92 var(--f-caps); text-transform: uppercase; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 1cqw; }
+.f-name2 { line-height: .98; }   /* nome longo em 2 linhas (o tamanho vem de nomeQueCabe, em cards.js) */
 .f-sub { font: 500 4.3cqw/1.25 var(--f-body); color: rgba(234,241,255,.68); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: .8cqw; }
 .f-rar { display: flex; align-items: center; gap: 1.8cqw; margin-top: 1.6cqw; font: 700 3.6cqw/1 var(--f-body); text-transform: uppercase; letter-spacing: .2em; color: var(--rc); }
 .f-rar::before { content: ''; width: 5cqw; height: 1px; background: var(--rc); box-shadow: 0 0 1cqw var(--rc); }
@@ -534,6 +537,9 @@ html.desk .slot-owned:hover .card.r-especial .f-frame { animation: spin-ang 4s l
 .card.is-live.r-especial .f-rays, .card.is-live.r-muito .f-rays { animation: rot 24s linear infinite; }
 .card.is-live.r-especial .f-name { animation: shine 3.2s linear infinite; }
 .card.is-live:not(.s-sm):is(.r-muito, .r-especial) .f-sparkle { animation: twinkle 2.4s ease-in-out infinite; }
+/* vitrine: a carta do centro fica viva (inclinação, raios, faíscas), mas sem o giro da moldura e o brilho
+   do nome, animações que o processador recalcula a cada quadro; no detalhe da carta, todos os efeitos voltam */
+.showcase .card.is-live.r-especial :is(.f-frame, .f-holo, .f-name) { animation: none; }
 .card.s-sm .f-sparkle { -webkit-mask: none; mask: none; opacity: .25; animation: none; }
 /* carta parada em lista: sem reflexo/faixa holográfica (parados, sem o mouse, são só um realce
    fixo) e sem sombra na arte. Mistura de cores e drop-shadow obrigam a GPU a desenhar cada carta
@@ -572,7 +578,13 @@ html.desk .slot-owned:hover .card.r-especial .f-frame { animation: spin-ang 4s l
 .slot-name { font: 600 12px/1.1 var(--f-body); color: var(--muted); }
 .slot-rar { display: inline-flex; align-items: center; gap: 3px; font: 700 9.5px var(--f-body); text-transform: uppercase; letter-spacing: .1em; color: color-mix(in srgb, var(--rc) var(--rt-pct), var(--text)); }
 .slot-rar .gem { width: 9px; height: 9px; }
-.slot.r-especial { animation: glow-g 3s ease-in-out infinite; }
+/* brilhos pulsantes: só a opacidade de uma camada anima (a GPU faz sozinha); animar box-shadow repintava a cada quadro */
+.free-pill.on::after, .prize-unlock::after, .slot.r-especial::after {
+  content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0; animation: glow-fade 2.4s ease-in-out infinite;
+}
+.free-pill.on::after { box-shadow: 0 0 0 4px rgba(234,91,12,.1), 0 10px 24px -10px rgba(234,91,12,.55); }
+.prize-unlock::after, .slot.r-especial::after { box-shadow: 0 0 0 4px rgba(255,201,64,.16), 0 12px 26px -12px rgba(201,138,0,.55); }
+.slot.r-especial::after { animation-duration: 3s; }
 .d-stage .slot { background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)), repeating-linear-gradient(135deg, rgba(255,255,255,.03) 0 2px, transparent 2px 8px); border-color: color-mix(in srgb, var(--rc) 55%, transparent); }
 .d-stage .slot-sil { color: color-mix(in srgb, var(--rc) 40%, transparent); }
 
@@ -584,6 +596,8 @@ html.desk .slot-owned:hover .card.r-especial .f-frame { animation: spin-ang 4s l
 .album-head > div:last-child { min-width: 0; }
 .album-head h2 { font: 900 clamp(24px, calc(7.4 * var(--vw)), 30px)/1 var(--f-caps); text-transform: uppercase; }
 .album-head p { font-size: 13px; margin-top: 3px; }
+.album-head .album-aviso { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 10px; border-radius: 99px; font: 700 12px var(--f-body); color: var(--orange-text); background: var(--orange-soft); }
+.album-aviso svg { width: 14px; height: 14px; flex: none; }
 .rar-stats { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
 .rs { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 99px; color: color-mix(in srgb, var(--rc) var(--rt-pct), var(--text)); background: color-mix(in srgb, var(--rc) 16%, transparent); font: 700 12px var(--f-body); }
 .rs .gem { width: 11px; height: 11px; }
@@ -817,6 +831,7 @@ html.desk .slot-owned:hover .card.r-especial .f-frame { animation: spin-ang 4s l
 .deck-card.charging .face.back { animation: none; box-shadow: inset 0 0 0 1.6cqw #0b1830, inset 0 0 0 2cqw var(--hc), 0 0 70px 20px var(--hc); }
 .reveal-chip { position: absolute; bottom: 3%; left: 50%; translate: -50% 12px; display: flex; align-items: center; gap: 8px; white-space: nowrap; opacity: 0; transition: opacity .35s, translate .35s; }
 .reveal-chip.show { opacity: 1; translate: -50% 0; }
+.reveal-chip .new.bonus { background: linear-gradient(135deg, #7B2CFF, #3DFF8F); color: #fff; box-shadow: 0 10px 26px -8px rgba(123,44,255,.85); }
 .reveal-chip .new { padding: 5px 16px 4px; border-radius: 99px; background: var(--orange); color: var(--orange-ink); font: 900 19px var(--f-caps); letter-spacing: .1em; box-shadow: 0 10px 26px -8px rgba(234,91,12,.85); animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
 .reveal-chip .dupe { color: var(--muted); font-weight: 600; font-size: 14px; }
 .reveal-chip .pts { color: var(--orange-hi); font-weight: 800; font-size: 15px; }
@@ -957,6 +972,7 @@ html.desk .slot-owned:hover .card.r-especial .f-frame { animation: spin-ang 4s l
 @keyframes pulse { 50% { transform: scale(1.12); opacity: .75; } }
 @keyframes glow-o { 50% { box-shadow: 0 0 0 4px rgba(234,91,12,.1), 0 10px 24px -10px rgba(234,91,12,.55); } }
 @keyframes glow-g { 50% { box-shadow: 0 0 0 4px rgba(255,201,64,.16), 0 12px 26px -12px rgba(201,138,0,.55); } }
+@keyframes glow-fade { 50% { opacity: 1; } }
 @keyframes breathe { 50% { opacity: .75; } }
 @keyframes flash { from { opacity: 1; } to { opacity: 0; } }
 @keyframes bob { 50% { transform: translateX(8px); } }

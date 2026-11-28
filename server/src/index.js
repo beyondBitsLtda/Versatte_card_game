@@ -67,6 +67,46 @@ function limitar(ip, chave, max, janelaMs) {
   if (tentativas.size > 5000) tentativas.clear();
 }
 
+// ---------------- situação da conta, administradores e registro de eventos ----------------
+/** E-mails que viram administradores ao entrar ou criar a conta (segredo VERSATTE_ADMINS, separados por vírgula). */
+const emailsAdmin = env => String(env.VERSATTE_ADMINS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+
+/** Resumo do aparelho, sem guardar o user-agent inteiro: "Celular · Android · Chrome". */
+function aparelhoDe(req) {
+  const ua = req.headers.get('user-agent') || '';
+  if (!ua) return null;
+  const tipo = /iPad|Tablet/i.test(ua) ? 'Tablet' : /Mobi|Android|iPhone/i.test(ua) ? 'Celular' : 'Computador';
+  const so = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iOS/i.test(ua) ? 'iOS' : /Windows/i.test(ua) ? 'Windows'
+    : /Macintosh|Mac OS X/i.test(ua) ? 'macOS' : /CrOS/i.test(ua) ? 'ChromeOS' : /Linux/i.test(ua) ? 'Linux' : 'outro sistema';
+  const nav = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet'
+    : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'outro navegador';
+  return `${tipo} · ${so} · ${nav}`;
+}
+
+// situação (ativa/suspensa/banida e admin) lida do banco e guardada por 30 s em cada instância do Worker
+const situacoes = new Map();
+const SITUACAO_MS = 30 * 1000;
+async function situacaoDe(db, env, uid, { fresca = false } = {}) {
+  const c = situacoes.get(uid);
+  if (!fresca && c && Date.now() - c.t < SITUACAO_MS) return c.s;
+  let s = await db.rpc('versatte_usuario_situacao', { p_id: uid });
+  if (s && !s.admin && emailsAdmin(env).includes(String(s.email).toLowerCase())) {
+    await db.rpc('versatte_usuario_admin', { p_id: uid, p_admin: true });
+    s = { ...s, admin: true, status: 'ativo' };
+  }
+  if (situacoes.size > 5000) situacoes.clear();
+  situacoes.set(uid, { s, t: Date.now() });
+  return s;
+}
+const dataHoraBR = t => new Date(t).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+/** Recusa conta banida ou suspensa (403 com a explicação que o app mostra). */
+function barrar(s) {
+  if (!s) erro(401, 'sessao', 'Conta não encontrada. Entre de novo.');
+  const motivo = s.motivo ? ` Motivo: ${s.motivo}` : '';
+  if (s.status === 'banido') erro(403, 'banido', `Esta conta foi banida do Versatte Cards.${motivo}`);
+  if (s.status === 'suspenso') erro(403, 'suspenso', `Esta conta está suspensa${s.ate ? ` até ${dataHoraBR(s.ate)}` : ''}.${motivo}`);
+}
+
 // ---------------- perfil (concorrência otimista) ----------------
 async function lerPerfil(db, uid) {
   const p = await db.rpc('versatte_perfil', { p_id: uid });
@@ -146,6 +186,8 @@ async function liquidar(db, env, ped, refs = {}) {
   if (ped.status === 'pago') {
     await mudarPerfil(db, ped.usuario_id, d => applyPaidOrder(d, ped, Date.now()));
     ped = await db.rpc('versatte_pedido_creditado', { p_id: ped.id });
+    await db.rpc('versatte_evento', { p_usuario: ped.usuario_id, p_tipo: 'pagamento_creditado', p_detalhe: { pedido: ped.id, valor: ped.valor, metodo: ped.metodo || null } })
+      .catch(e => console.error('[evento]', e.message));
   }
   return ped;
 }
@@ -234,12 +276,16 @@ function aplicarDebug(d, body, now) {
 // ============================================================
 //  ROTAS
 // ============================================================
-async function rotear(req, env, db, url) {
+async function rotear(req, env, db, url, bg) {
   const path = url.pathname.replace(/\/+$/, '') || '/';
   const m = req.method;
   const body = m === 'GET' ? {} : await req.json().catch(() => ({}));
   const ip = req.headers.get('cf-connecting-ip') || 'local';
   const today = dayKeyBR(), now = Date.now();
+  /** Registra um evento da conta sem atrasar a resposta. Acessos levam IP e aparelho (Marco Civil, art. 15). */
+  const reg = (uid, tipo, detalhe = {}, acesso = false) => bg(db.rpc('versatte_evento', {
+    p_usuario: uid, p_tipo: tipo, p_detalhe: detalhe, p_ip: acesso ? ip : null, p_aparelho: acesso ? aparelhoDe(req) : null,
+  }));
 
   if (path === '/saude') return { ok: true, servico: 'versatte-api', hora: new Date().toISOString(), pagamentos: pagamentosAtivos(env) };
 
@@ -275,6 +321,9 @@ async function rotear(req, env, db, url) {
     const u = await db.rpc('versatte_usuario_criar', { p_email: email, p_nome: nome, p_hash: hash, p_sal: sal, p_iter: 210000, p_dados: newProfile() });
     if (!u) erro(409, 'email-existe', 'Já existe uma conta com este e-mail');
     await db.rpc('versatte_usuario_maioridade', { p_id: u.id });
+    // e-mails da lista de administradores (segredo VERSATTE_ADMINS) já nascem administradores
+    if (!u.admin && emailsAdmin(env).includes(email)) { await db.rpc('versatte_usuario_admin', { p_id: u.id, p_admin: true }); u.admin = true; }
+    reg(u.id, 'cadastro', {}, true);
     return { token: await criarToken(u, env.VERSATTE_SESSAO_SECRET), usuario: { ...u, maior: true } };
   }
   if (m === 'POST' && path === '/auth/entrar') {
@@ -282,22 +331,31 @@ async function rotear(req, env, db, url) {
     const u = await db.rpc('versatte_usuario_por_email', { p_email: String(body.email || '') });
     // confere mesmo sem usuário, para o tempo de resposta não revelar quem tem conta
     const ok = await conferirChave(body.chave, u?.senha_hash || 'AAAA', u?.senha_sal || 'AAAA');
+    if (u && !ok) reg(u.id, 'login_falhou', {}, true);
     if (!u || !ok) erro(401, 'credenciais', 'E-mail ou senha incorretos');
+    // só quem acertou a senha fica sabendo da suspensão ou do banimento
+    const s = await situacaoDe(db, env, u.id, { fresca: true });
+    if (s?.status !== 'ativo') { reg(u.id, 'login_bloqueado', { status: s?.status || null }, true); barrar(s); }
     await db.rpc('versatte_usuario_entrou', { p_id: u.id });
-    const usuario = { id: u.id, email: u.email, nome: u.nome, admin: u.admin };
+    reg(u.id, 'login', {}, true);
+    const usuario = { id: u.id, email: u.email, nome: u.nome, admin: !!s.admin };
     return { token: await criarToken(usuario, env.VERSATTE_SESSAO_SECRET), usuario };
   }
 
-  // ---------------- daqui para baixo, só logado ----------------
+  // ---------------- daqui para baixo, só logado (e com a conta ativa) ----------------
   const auth = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   const sess = await lerToken(auth, env.VERSATTE_SESSAO_SECRET);
   if (!sess) erro(401, 'sessao', 'Sessão expirada. Entre de novo.');
   const me = sess.id;
   limitar(me, 'api', 240, 60 * 1000);
+  const sit = await situacaoDe(db, env, me);
+  barrar(sit);
+  const adm = !!sit.admin;           // vem do banco (não do token): tirar o admin vale em até 30 s
 
   if (m === 'GET' && path === '/eu') {
     const usuario = await db.rpc('versatte_usuario', { p_id: me });
     if (!usuario) erro(401, 'sessao', 'Conta não encontrada');
+    reg(me, 'acesso', {}, true);     // app aberto com a sessão salva (no máximo 1 a cada 30 min)
     usuario.maior = await db.rpc('versatte_usuario_maior', { p_id: me });
     return { usuario, perfil: publicoPerfil(await lerPerfil(db, me)), hoje: today, pagamentos: pagamentosAtivos(env) };
   }
@@ -341,6 +399,7 @@ async function rotear(req, env, db, url) {
       throw e;
     }
     await db.rpc('versatte_pedido_link', { p_id: id, p_url: link });
+    reg(me, 'pagamento_criado', { pedido: id, oferta: oferta.id, valor: oferta.valor });
     return { pedido: id, url: link };
   }
   // volta do checkout: o app manda o que a InfinitePay pôs no endereço (slug e transaction_nsu)
@@ -365,22 +424,68 @@ async function rotear(req, env, db, url) {
   }
   // estorno (feito antes no app/conta da InfinitePay): marca o pedido e tira os pacotes ainda não abertos
   if (m === 'POST' && (mp = path.match(/^\/admin\/pedidos\/([0-9a-f-]{36})\/estornar$/i))) {
-    if (!sess.adm) erro(403, 'admin', 'Só administradores');
+    if (!adm) erro(403, 'admin', 'Só administradores');
     const ped = await db.rpc('versatte_pedido', { p_id: mp[1] });
     if (!ped) erro(404, 'pedido', 'Pedido não encontrado');
     const antes = await db.rpc('versatte_pedido_estornar', { p_id: ped.id });
     if (!antes) return { pedido: publicoPedido(ped), retirado: null };
     const { out } = antes === 'creditado' ? await mudarPerfil(db, ped.usuario_id, d => revertPaidOrder(d, ped)) : { out: null };
+    reg(ped.usuario_id, 'estorno', { pedido: ped.id, valor: ped.valor, por: me, por_nome: sit.nome, retirado: out });
     return { pedido: publicoPedido(await db.rpc('versatte_pedido', { p_id: ped.id })), retirado: out };
+  }
+
+  // ---------------- painel do administrador ----------------
+  if (path.startsWith('/admin/')) {
+    if (!adm) erro(403, 'admin', 'Só administradores');
+    limitar(me, 'admin', 120, 60 * 1000);
+    const q = url.searchParams;
+    if (m === 'GET' && path === '/admin/resumo') return await db.rpc('versatte_admin_resumo');
+    if (m === 'GET' && path === '/admin/usuarios') {
+      return await db.rpc('versatte_admin_usuarios', {
+        p_busca: texto(q.get('busca'), 80) || '', p_filtro: q.get('filtro') || '', p_ordem: q.get('ordem') || '',
+        p_limite: Math.min(100, Math.max(1, +q.get('limite') || 40)), p_offset: Math.max(0, Math.floor(+q.get('offset') || 0)),
+      });
+    }
+    if (m === 'GET' && (mp = path.match(/^\/admin\/usuarios\/([0-9a-f-]{36})$/i))) {
+      const ficha = await db.rpc('versatte_admin_usuario', { p_id: mp[1] });
+      if (!ficha) erro(404, 'conta', 'Conta não encontrada');
+      return ficha;
+    }
+    if (m === 'GET' && path === '/admin/eventos') {
+      const u = q.get('usuario'), antes = Math.floor(+q.get('antes') || 0);
+      return await db.rpc('versatte_admin_eventos', {
+        p_usuario: u && ID_PEDIDO.test(u) ? u : null, p_grupo: q.get('grupo') || '',
+        p_antes: antes > 0 ? antes : null, p_limite: Math.min(200, Math.max(1, +q.get('limite') || 60)),
+      });
+    }
+    // suspender (1 a 365 dias), banir ou reativar; nunca a própria conta nem outro administrador
+    if (m === 'POST' && (mp = path.match(/^\/admin\/usuarios\/([0-9a-f-]{36})\/situacao$/i))) {
+      const alvo = mp[1].toLowerCase(), status = body.status, motivo = texto(body.motivo, 300);
+      if (!['ativo', 'suspenso', 'banido'].includes(status)) erro(400, 'status', 'Situação inválida');
+      if (alvo === me) erro(400, 'propria', 'Você não pode mudar a situação da sua própria conta.');
+      if (status !== 'ativo' && !motivo) erro(400, 'motivo', 'Informe o motivo (fica registrado e aparece para a conta).');
+      let ate = null;
+      if (status === 'suspenso') {
+        const dias = Math.floor(+body.dias || 0);
+        if (dias < 1 || dias > 365) erro(400, 'dias', 'A suspensão vai de 1 a 365 dias.');
+        ate = new Date(now + dias * 86400000).toISOString();
+      }
+      const r = await db.rpc('versatte_admin_situacao', { p_id: alvo, p_status: status, p_ate: ate, p_motivo: motivo, p_por: me });
+      if (!r) erro(409, 'alvo', 'Conta não encontrada ou administradora (administradores não podem ser suspensos nem banidos).');
+      situacoes.delete(alvo);
+      return r;
+    }
   }
 
   // ---------------- economia (autoritativa) ----------------
   if (m === 'POST' && path === '/pacote/abrir') {
     const { out, perfil } = await mudarPerfil(db, me, d => applyOpenPack(d, body.colecao, body.tipo, { today, now }));
+    reg(me, 'pacote', { colecao: body.colecao, tipo: body.tipo, cartas: (out.cards || []).map(c => c.uid) });
     return { ...out, perfil: publicoPerfil(perfil) };
   }
   if (m === 'POST' && path === '/loja/trocar') {
     const { perfil } = await mudarPerfil(db, me, d => applyExchange(d, body.tipo));
+    reg(me, 'loja_troca', { tipo: body.tipo });
     return { perfil: publicoPerfil(perfil) };
   }
   if (m === 'POST' && path === '/loja/comprar') {
@@ -392,16 +497,19 @@ async function rotear(req, env, db, url) {
       applyPurchase(d, body.oferta);
       d.limites = { ...(d.limites || {}), compras: { [today]: n + 1 } };
     });
+    reg(me, 'compra_simulada', { oferta: body.oferta });
     return { perfil: publicoPerfil(perfil) };
   }
   if (m === 'POST' && path === '/premio/resgatar') {
     const premio = PRIZES.find(x => x.id === body.premio);
     if (premio?.physical) await reservarCpf(db, env, me, premio, body.cpf);
     const { out, perfil } = await mudarPerfil(db, me, d => applyClaim(d, body.premio, { now }));
+    reg(me, 'premio', { premio: body.premio, fisico: !!premio?.physical });   // o CPF nunca vai para o registro
     return { codigo: out, perfil: publicoPerfil(perfil) };
   }
   if (m === 'POST' && path === '/recompensa') {
     const { out, perfil } = await mudarPerfil(db, me, d => aplicarRecompensa(d, body, today, now));
+    reg(me, 'recompensa', { motivo: body.motivo, moedas: out.moedas, pacote: out.pacote });
     return { ...out, perfil: publicoPerfil(perfil) };
   }
   if (m === 'PUT' && path === '/perfil/clube') {
@@ -412,8 +520,10 @@ async function rotear(req, env, db, url) {
     return { versao: perfil.versao };
   }
   if (m === 'POST' && path === '/debug') {
-    if (!sess.adm) erro(403, 'admin', 'Modo debug só para contas administradoras');
+    if (!adm) erro(403, 'admin', 'Modo debug só para contas administradoras');
     const { perfil } = await mudarPerfil(db, me, d => aplicarDebug(d, body, now));
+    const { acao, n, colecao, pct, raridade, uid } = body;
+    reg(me, 'debug', { acao, n, colecao, pct, raridade, uid, cartas: Array.isArray(body.uids) ? body.uids.length : undefined });
     return { perfil: publicoPerfil(perfil) };
   }
 
@@ -435,12 +545,15 @@ async function rotear(req, env, db, url) {
       if (!ele.clube.club) erro(400, 'sem-clube-dele', 'Esse jogador ainda não criou o clube');
     }
     const dados = modo === 'amistoso' ? { nome: sess.nome, config: normalizeConfig(body.config) } : { nome: sess.nome };
-    return await db.rpc('versatte_convite_criar', { p_de: me, p_para: body.para, p_modo: modo, p_ref: null, p_dados: dados });
+    const cv = await db.rpc('versatte_convite_criar', { p_de: me, p_para: body.para, p_modo: modo, p_ref: null, p_dados: dados });
+    reg(me, 'convite', { modo, para: body.para, convite: cv?.id });
+    return cv;
   }
   let r;
   if (m === 'POST' && (r = path.match(/^\/convites\/(\d+)\/responder$/))) {
     const c = await db.rpc('versatte_convite_responder', { p_id: +r[1], p_usuario: me, p_aceitar: !!body.aceitar });
     if (!c) erro(404, 'convite', 'Convite não encontrado ou já respondido');
+    reg(me, 'convite_resposta', { convite: c.id, modo: c.modo, de: c.de, aceitar: !!body.aceitar });
     if (!body.aceitar) return { convite: c };
     if (c.modo === 'troca') {
       const t = await db.rpc('versatte_troca_criar', { p_a: c.de, p_b: c.para });
@@ -481,6 +594,10 @@ async function rotear(req, env, db, url) {
   }
   if (m === 'POST' && (r = path.match(/^\/trocas\/(\d+)\/confirmar$/))) {
     const t = await db.rpc('versatte_troca_confirmar', { p_id: +r[1], p_usuario: me, p_versao: body.versao ?? null });
+    if (t?.status === 'concluida') {
+      reg(t.a, 'troca_concluida', { troca: t.id, com: t.b, deu: t.oferta_a, recebeu: t.oferta_b });
+      reg(t.b, 'troca_concluida', { troca: t.id, com: t.a, deu: t.oferta_b, recebeu: t.oferta_a });
+    }
     return { ...t, perfil: t?.status === 'concluida' ? publicoPerfil(await lerPerfil(db, me)) : undefined };
   }
   if (m === 'POST' && (r = path.match(/^\/trocas\/(\d+)\/cancelar$/))) return await db.rpc('versatte_troca_cancelar', { p_id: +r[1], p_usuario: me });
@@ -520,6 +637,7 @@ async function rotear(req, env, db, url) {
   }
   if (m === 'POST' && (r = path.match(/^\/partidas\/(\d+)\/desistir$/))) {
     const p = await desistirPartida(db, await lerPartida(db, +r[1], me), me, body.min);
+    reg(me, 'desistencia', { partida: p.id, tipo: p.tipo });
     return publicoPartida(p, me);
   }
   if (m === 'POST' && (r = path.match(/^\/partidas\/(\d+)\/vista$/))) {
@@ -542,6 +660,7 @@ async function rotear(req, env, db, url) {
     const t0 = await db.rpc('versatte_torneio_criar', { p_dono: me, p_nome: nome, p_formato: formato, p_participantes: participantes });
     const t = await mudarTorneio(db, t0.id, t => { t.estado = { ...(t.estado || {}), config }; });
     for (const id of convidados) await db.rpc('versatte_convite_criar', { p_de: me, p_para: id, p_modo: 'torneio', p_ref: t.id, p_dados: { nome: sess.nome, torneio: nome, formato, config } });
+    reg(me, 'torneio_criado', { torneio: t.id, nome, formato, convidados: convidados.length });
     return t;
   }
   if (m === 'GET' && (r = path.match(/^\/torneios\/(\d+)$/))) {
@@ -822,19 +941,27 @@ async function premiarTorneio(db, t) {
 
 // ============================================================
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const headers = cors(env, req);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    // gravações de segundo plano (registro de eventos): nunca derrubam nem atrasam a resposta
+    const tarefas = [];
+    const bg = p => { tarefas.push(Promise.resolve(p).catch(e => console.error('[evento]', e?.message || e))); };
+    let res;
     try {
       const db = makeDb(env);
-      const data = await rotear(req, env, db, url);
-      return json(data ?? null, 200, headers);
+      const data = await rotear(req, env, db, url, bg);
+      res = json(data ?? null, 200, headers);
     } catch (e) {
-      if (e instanceof HttpError) return json({ erro: e.code, mensagem: e.message }, e.status, headers);
-      if (e instanceof EconomyError) return json({ erro: e.code, mensagem: e.message }, 400, headers);
-      console.error(e);
-      return json({ erro: 'interno', mensagem: 'Erro interno do servidor' }, 500, headers);
+      if (e instanceof HttpError) res = json({ erro: e.code, mensagem: e.message }, e.status, headers);
+      else if (e instanceof EconomyError) res = json({ erro: e.code, mensagem: e.message }, 400, headers);
+      else { console.error(e); res = json({ erro: 'interno', mensagem: 'Erro interno do servidor' }, 500, headers); }
     }
+    if (tarefas.length) {
+      const todas = Promise.all(tarefas);
+      if (ctx?.waitUntil) ctx.waitUntil(todas); else await todas;      // dev/testes (Node): espera, para o teste ver o evento
+    }
+    return res;
   },
 };

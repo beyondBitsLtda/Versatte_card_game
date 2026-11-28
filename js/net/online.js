@@ -13,6 +13,11 @@ import { state, save, onChange, useStorage } from '../state.js';
 import { migrateOwned } from '../economy-core.js';
 
 const SESSION_KEY = 'versatte-sessao';
+const BLOQUEIO_KEY = 'versatte-bloqueio';
+/** Mensagem de conta suspensa/banida guardada antes de sair (lida uma vez pela tela de entrada). */
+export function takeBlockMessage() {
+  try { const m = sessionStorage.getItem(BLOQUEIO_KEY); sessionStorage.removeItem(BLOQUEIO_KEY); return m; } catch { return null; }
+}
 let session = null;          // { token, usuario }
 try { session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { session = null; }
 
@@ -68,6 +73,11 @@ export async function api(method, path, body) {
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
     if (r.status === 401 && session && path !== '/auth/entrar') { logout(); location.reload(); }
+    // conta suspensa ou banida pelo administrador: sai e mostra o motivo na tela de entrada
+    if (r.status === 403 && ['banido', 'suspenso'].includes(data.erro) && session && path !== '/auth/entrar') {
+      try { sessionStorage.setItem(BLOQUEIO_KEY, data.mensagem || ''); } catch { /* sem storage */ }
+      logout(); location.reload();
+    }
     throw new ApiError(r.status, data.erro || 'erro', data.mensagem || `Erro ${r.status}`);
   }
   return data;

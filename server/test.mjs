@@ -33,7 +33,7 @@ await new Promise(r => ipSrv.listen(IP_PORT, '127.0.0.1', r));
 
 const srv = spawn(process.execPath, ['dev.mjs'], {
   cwd: new URL('.', import.meta.url),
-  env: { ...process.env, PORT: String(PORT), INFINITEPAY_HANDLE: 'versatte-teste', INFINITEPAY_API_URL: IP_URL },
+  env: { ...process.env, PORT: String(PORT), INFINITEPAY_HANDLE: 'versatte-teste', INFINITEPAY_API_URL: IP_URL, VERSATTE_ADMINS: 'Chefe@Versatte.test, outra@versatte.test' },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 await new Promise(r => srv.stdout.on('data', d => String(d).includes('Versatte API') && r()));
@@ -280,6 +280,56 @@ try {
   ok((await call('GET', '/eu', null, ta)).perfil.dados.premiumPacks === premiumAntes + 1, 'perfil sem os pacotes estornados');
   ok((await call('POST', '/pagamento/webhook', { order_nsu: c1.pedido, transaction_nsu: 'tx-1', invoice_slug: 'slug-1' }))._.status === 'estornado'
     && (await call('GET', '/eu', null, ta)).perfil.dados.premiumPacks === premiumAntes + 1, 'webhook depois do estorno não credita de novo');
+
+  // ---------------- painel do administrador ----------------
+  const kch = await chave('chefe@versatte.test', 'senha-do-chefe-123');
+  const CH = await call('POST', '/auth/cadastro', { email: 'chefe@versatte.test', nome: 'Chefe', chave: kch, aceite: true }, null, { 'cf-connecting-ip': '10.0.1.1', 'user-agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' });
+  ok(CH.usuario?.admin === true, 'e-mail da lista VERSATTE_ADMINS já nasce administrador');
+  const tc = CH.token;
+  ok((await call('GET', '/admin/resumo', null, tb)).status === 403, 'painel: conta comum → 403');
+  const res0 = await call('GET', '/admin/resumo', null, tc);
+  ok(res0.contas >= 3 && res0.dias?.length === 14 && res0.vendas30d > 0, `resumo: ${res0.contas} contas, 14 dias, vendas ${res0.vendas30d}`);
+  const busca = await call('GET', '/admin/usuarios?busca=beto', null, tc);
+  ok(busca.total === 1 && busca.itens[0].email === 'beto@x.com' && busca.itens[0].status === 'ativo', 'busca de contas por nome/e-mail');
+  ok((await call('GET', '/admin/usuarios?filtro=admin', null, tc)).total === 3, 'filtro de administradores (Ana, Dani e Chefe)');
+  const fichaB = await call('GET', `/admin/usuarios/${B.usuario.id}`, null, tc);
+  ok(fichaB.usuario.nome === 'Beto' && fichaB.eventos.some(e => e.tipo === 'cadastro' && e.ip) && fichaB.eventos.some(e => e.tipo === 'troca_concluida'), 'ficha: cadastro com IP e troca concluída no histórico');
+  const fichaC = await call('GET', `/admin/usuarios/${CH.usuario.id}`, null, tc);
+  ok(fichaC.eventos[0]?.aparelho === 'Celular · Android · Chrome', 'aparelho resumido no acesso: ' + fichaC.eventos[0]?.aparelho);
+  const evPac = await call('GET', '/admin/eventos?grupo=pacotes', null, tc);
+  ok(evPac._.length > 0 && evPac._.every(e => ['pacote', 'loja_troca', 'compra_simulada', 'recompensa'].includes(e.tipo)) && evPac._.some(e => e.tipo === 'pacote' && e.detalhe.cartas?.length), 'atividade filtrada por pacotes (com as cartas)');
+  const evAna = await call('GET', `/admin/eventos?usuario=${A.usuario.id}&grupo=debug`, null, tc);
+  ok(evAna._.some(e => e.detalhe.acao === 'todas'), 'debug do admin fica registrado');
+  const pag = await call('GET', `/admin/eventos?limite=3`, null, tc);
+  const pag2 = await call('GET', `/admin/eventos?limite=3&antes=${pag._[2].id}`, null, tc);
+  ok(pag._.length === 3 && pag2._.length === 3 && pag2._[0].id < pag._[2].id, 'paginação da atividade');
+  await call('POST', '/auth/entrar', { email: 'beto@x.com', chave: await chave('beto@x.com', 'errada') }, null, { 'cf-connecting-ip': '10.0.1.2' });
+  ok((await call('GET', '/admin/eventos?grupo=acessos', null, tc))._.some(e => e.tipo === 'login_falhou' && e.email === 'beto@x.com'), 'senha errada de conta existente fica registrada');
+
+  // suspensão
+  ok((await call('POST', `/admin/usuarios/${B.usuario.id}/situacao`, { status: 'suspenso', dias: 3 }, tc)).erro === 'motivo', 'suspender sem motivo → recusado');
+  ok((await call('POST', `/admin/usuarios/${CH.usuario.id}/situacao`, { status: 'banido', motivo: 'x' }, tc)).erro === 'propria', 'não muda a própria conta');
+  ok((await call('POST', `/admin/usuarios/${A.usuario.id}/situacao`, { status: 'banido', motivo: 'x' }, tc)).erro === 'alvo', 'não bane outro administrador');
+  ok((await call('POST', `/admin/usuarios/${B.usuario.id}/situacao`, { status: 'suspenso', dias: 3, motivo: 'Teste' }, tb)).status === 403, 'conta comum não suspende ninguém');
+  const sus = await call('POST', `/admin/usuarios/${B.usuario.id}/situacao`, { status: 'suspenso', dias: 3, motivo: 'Linguagem ofensiva no nome do clube' }, tc);
+  ok(sus.status === 'suspenso' && Date.parse(sus.ate) > Date.now() + 2.9 * 86400000, 'Beto suspenso por 3 dias');
+  // o servidor guarda a situação por 30 s na instância; o teste roda no mesmo processo, então a mudança vale na hora
+  const bloq = await call('GET', '/eu', null, tb);
+  ok(bloq.status === 403 && bloq.erro === 'suspenso' && /até .*Linguagem ofensiva/.test(bloq.mensagem), 'sessão aberta do Beto é barrada: ' + bloq.mensagem);
+  const kb = await chave('beto@x.com', 'senha-do-beto-123');
+  const ent = await call('POST', '/auth/entrar', { email: 'beto@x.com', chave: kb }, null, { 'cf-connecting-ip': '10.0.1.3' });
+  ok(ent.status === 403 && ent.erro === 'suspenso', 'conta suspensa não entra');
+  ok(!(await call('GET', '/jogadores', null, ta))._.some(j => j.id === B.usuario.id), 'conta suspensa some da lista de jogadores');
+  ok((await call('GET', '/admin/usuarios?filtro=suspenso', null, tc)).total === 1, 'filtro de suspensas');
+  // banimento e reativação
+  const ban = await call('POST', `/admin/usuarios/${B.usuario.id}/situacao`, { status: 'banido', motivo: 'Fraude em trocas' }, tc);
+  ok(ban.status === 'banido' && ban.ate === null, 'Beto banido');
+  ok((await call('POST', '/auth/entrar', { email: 'beto@x.com', chave: kb }, null, { 'cf-connecting-ip': '10.0.1.3' })).erro === 'banido', 'conta banida não entra');
+  ok((await call('POST', `/admin/usuarios/${B.usuario.id}/situacao`, { status: 'ativo', motivo: 'Recurso aceito' }, tc)).status === 'ativo', 'Beto reativado');
+  ok((await call('POST', '/auth/entrar', { email: 'beto@x.com', chave: kb }, null, { 'cf-connecting-ip': '10.0.1.3' })).token, 'reativado entra de novo');
+  const mod = await call('GET', `/admin/eventos?usuario=${B.usuario.id}&grupo=moderacao`, null, tc);
+  ok(['reativada', 'login_bloqueado', 'banida', 'login_bloqueado', 'suspensa'].every(t => mod._.some(e => e.tipo === t)) && mod._.find(e => e.tipo === 'banida').detalhe.por_nome === 'Chefe', 'moderação registrada com quem aplicou');
+  ok((await call('GET', '/admin/resumo', null, tc)).falhas24h >= 3, 'resumo conta falhas e bloqueios de entrada');
 } catch (e) { console.error(e); falhas++; }
 srv.kill();
 ipSrv.close();

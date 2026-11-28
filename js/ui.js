@@ -32,6 +32,8 @@ export const icon = {
   ball: p('<circle cx="12" cy="12" r="8.5"/><path d="m12 7.5 3.6 2.6-1.4 4.2H9.8l-1.4-4.2Z"/><path d="M12 3.5v4M15.6 10.1l4.3-1.4M14.2 14.3l2.6 3.7M9.8 14.3 7.2 18M8.4 10.1 4.1 8.7"/>'),
   cap: p('<path d="M4 15.5a8 8 0 0 1 16 0Z"/><path d="M12 7.5v-1M4 15.5h17.5"/>'),
   stadium: p('<ellipse cx="12" cy="13" rx="9" ry="5"/><ellipse cx="12" cy="13" rx="4.5" ry="2.2"/><path d="M5 6v4M19 6v4"/>'),
+  shield: p('<path d="M12 3.5 5 6.5v5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9v-5Z"/><path d="m9 12 2.2 2.2L15.5 10"/>'),
+  search: p('<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>'),
 };
 
 export const fmtMoney = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });

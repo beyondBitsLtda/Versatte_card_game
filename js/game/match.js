@@ -43,7 +43,7 @@ export function crestMini(team) {
     if (img) return `<span class="crest-mini has-img"><img src="${esc(img.src)}" alt="" onerror="this.parentNode.classList.add('img-fail')">${teamArt(card.teamData, card.variant)}</span>`;
     return `<span class="crest-mini">${teamArt(card.teamData, card.variant)}</span>`;
   }
-  return `<span class="crest-mini vs"><img src="assets/logo-versatte.png" alt=""></span>`;
+  return `<span class="crest-mini vs"><img src="assets/logo-versatte-320.webp" alt=""></span>`;
 }
 
 const textOn = hex => {

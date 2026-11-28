@@ -207,15 +207,19 @@ export function attachTilt(el, { max = 16, idle = true, target = el } = {}) {
     active = true;
   };
   const onLeave = () => { active = false; };
+  const onUp = e => { if (e.pointerType !== 'mouse') onLeave(); };
 
   el.addEventListener('pointermove', onMove);
   el.addEventListener('pointerdown', onMove);
   el.addEventListener('pointerleave', onLeave);
   el.addEventListener('pointercancel', onLeave);
-  el.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') onLeave(); });
+  el.addEventListener('pointerup', onUp);
 
+  let frame = 0;
   const step = time => {
     if (!alive || !el.isConnected) return;
+    // balanço automático (ninguém tocando, sem giroscópio): 30 quadros/s bastam e custam metade
+    if (!active && !(gyro && state.settings.tilt) && (frame++ & 1)) { raf = requestAnimationFrame(step); return; }
     let gx = tx, gy = ty;
     if (!active) {
       if (gyro && state.settings.tilt) { gx = gyro.x; gy = gyro.y; }
@@ -225,15 +229,26 @@ export function attachTilt(el, { max = 16, idle = true, target = el } = {}) {
       } else { gx = 0; gy = 0; }
     }
     cx += (gx - cx) * 0.1; cy += (gy - cy) * 0.1;
-    target.style.setProperty('--rx', `${(-cy * max).toFixed(2)}deg`);
-    target.style.setProperty('--ry', `${(cx * max).toFixed(2)}deg`);
-    target.style.setProperty('--mx', `${((cx + 1) * 50).toFixed(1)}%`);
-    target.style.setProperty('--my', `${((cy + 1) * 50).toFixed(1)}%`);
-    target.style.setProperty('--hyp', Math.min(1, Math.hypot(cx, cy)).toFixed(3));
+    // só escreve quando algo muda: parado (sem balanço), não invalida o estilo a cada quadro
+    const rx = `${(-cy * max).toFixed(1)}deg`, ry = `${(cx * max).toFixed(1)}deg`;
+    if (rx !== lastRx || ry !== lastRy) {
+      lastRx = rx; lastRy = ry;
+      target.style.setProperty('--rx', rx);
+      target.style.setProperty('--ry', ry);
+      target.style.setProperty('--mx', `${((cx + 1) * 50).toFixed(1)}%`);
+      target.style.setProperty('--my', `${((cy + 1) * 50).toFixed(1)}%`);
+      target.style.setProperty('--hyp', Math.min(1, Math.hypot(cx, cy)).toFixed(3));
+    }
     raf = requestAnimationFrame(step);
   };
+  let lastRx = '', lastRy = '';
   raf = requestAnimationFrame(step);
-  return () => { alive = false; cancelAnimationFrame(raf); };
+  return () => {
+    alive = false; cancelAnimationFrame(raf);
+    el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerdown', onMove);
+    el.removeEventListener('pointerleave', onLeave); el.removeEventListener('pointercancel', onLeave);
+    el.removeEventListener('pointerup', onUp);
+  };
 }
 
 // ------------------------------------------------------------

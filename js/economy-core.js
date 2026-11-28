@@ -8,7 +8,7 @@
 //    inv:{basico,lendario}, lastFreeDay, pity, forceNext, forceCard,
 //    claimed:{prizeId:{code,at}}, stats:{opened,free,premium,cards,spent} }
 // ============================================================
-import { PACKS, RARITIES, RARITY_ORDER, COLLECTION_BY_ID, COLLECTIONS, PRIZES, SHOP, COINS, LEGACY_UIDS } from './data.js';
+import { PACKS, RARITIES, RARITY_ORDER, COLLECTION_BY_ID, COLLECTIONS, PRIZES, SHOP, COINS, LEGACY_UIDS, FREE_BONUS } from './data.js';
 
 export class EconomyError extends Error {
   constructor(code, message) { super(message || code); this.code = code; }
@@ -101,6 +101,14 @@ export function rollPack(collectionId, type, opts = {}) {
     taken.add(card.uid);
     return card;
   });
+  // pacote diário grátis: com FREE_BONUS.chance, a última carta vem da coleção DOOMSDAY
+  // (raridade pelas chances do próprio pacote grátis). A coleção em si continua só premium.
+  const bonusCol = COLLECTION_BY_ID[FREE_BONUS.collection];
+  if (type === 'free' && bonusCol && collectionId !== bonusCol.id && rng() < FREE_BONUS.chance) {
+    const rarity = pickRarity(pack.slots[last], rng);
+    const pool = bonusCol.cards.filter(c => c.rarity === rarity);
+    if (pool.length) cards[last] = pickFrom(pool, rng);
+  }
   return { cards, hitPity: pityHit };
 }
 

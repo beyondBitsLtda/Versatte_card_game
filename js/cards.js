@@ -279,9 +279,37 @@ export function cardBack() {
     <div class="face back">
       <div class="b-grid"></div>
       <div class="b-ring"></div>
-      <img class="b-logo" src="assets/logo-versatte.png" alt="" draggable="false">
+      <img class="b-logo" src="assets/logo-versatte-320.webp" alt="" draggable="false" decoding="async">
       <div class="b-title">VERSATTE<span>CARDS</span></div>
     </div>`;
+}
+
+// ------------------------------------------------------------
+//  Nome sem corte: a fonte diminui só o necessário para caber; nome muito
+//  longo quebra em 2 linhas. Largura de cada letra (em "em") medida no
+//  navegador na fonte do nome (Big Shoulders Display 900, maiúsculas).
+// ------------------------------------------------------------
+const NOME_W = {"0":0.507,"1":0.274,"2":0.49,"3":0.504,"4":0.511,"5":0.515,"6":0.498,"7":0.485,"8":0.5,"9":0.499,"A":0.478,"T":0.428,"H":0.485,"L":0.402,"E":0.408,"I":0.23,"C":0.49,"O":0.496,"-":0.446,"P":0.47,"R":0.477,"É":0.408,"M":0.745,"G":0.493,"B":0.472,"F":0.406,"N":0.543,"S":0.474,"U":0.487,"Z":0.418,"Ê":0.408,"Ã":0.478," ":0.22,"V":0.494,"Ó":0.496,"Á":0.478,"D":0.495,"X":0.471,"Ô":0.496,"Í":0.23,"Ú":0.487,"K":0.496,"J":0.453,"Y":0.465,"W":0.8,"Q":0.496,"Ç":0.49,"Ñ":0.543,"Ć":0.722,"Â":0.478,"(":0.292,")":0.292,"Ø":0.496,"/":0.28,"Ü":0.487,"Ş":0.556,"Ö":0.496,"Š":0.556,"Ž":0.667,"Ğ":0.778,"Æ":0.684,"Ï":0.23,"Č":0.722,",":0.251,"–":0.546};
+const larguraNome = s => { let w = 0; for (const ch of s.toUpperCase()) w += NOME_W[ch] ?? 0.55; return w * 1.08; };   // 8% de folga (kerning)
+const NOME_LIVRE = 85;                       // largura útil do nome na carta, em cqw (86 menos 1 de respiro)
+const nomeCache = new Map();
+function nomeQueCabe(name) {
+  let r = nomeCache.get(name);
+  if (r) return r;
+  const uma = Math.min(12, NOME_LIVRE / larguraNome(name));
+  if (uma >= 7.5 || !name.includes(' ')) r = { html: esc(name), size: uma, duas: false };
+  else {
+    const p = name.split(' ');
+    let melhor = null;
+    for (let i = 1; i < p.length; i++) {
+      const a = p.slice(0, i).join(' '), b = p.slice(i).join(' ');
+      const m = Math.max(larguraNome(a), larguraNome(b));
+      if (!melhor || m < melhor.m) melhor = { a, b, m };
+    }
+    r = { html: `${esc(melhor.a)}<br>${esc(melhor.b)}`, size: Math.min(10.5, NOME_LIVRE / melhor.m), duas: true };
+  }
+  nomeCache.set(name, r);
+  return r;
 }
 
 /**
@@ -295,6 +323,7 @@ export function cardHTML(card, { size = 'md', live = false, flipped = false, cou
   const t = card.teamData;
   const col = COLLECTION_BY_ID[card.collection];
   const flat = !live && !flipped;
+  const nome = nomeQueCabe(card.name);
   const corner = card.kind === 'player'
     ? `<span class="f-ovr"><b>${card.ovr}</b><i>${card.pos}</i></span>`
     : card.kind === 'coach' ? `<span class="f-ovr f-tec"><b>TEC</b></span>`
@@ -312,14 +341,14 @@ export function cardHTML(card, { size = 'md', live = false, flipped = false, cou
           <div class="f-bg"></div>
           <div class="f-rays"></div>
           ${artBlock(card, size)}
-          <img class="f-wm" src="assets/logo-versatte.png" alt="" draggable="false">
+          <img class="f-wm" src="assets/logo-versatte-320.webp" alt="" draggable="false" decoding="async">
           <div class="f-top">
             ${corner}
             <span class="f-col">${esc(col.short)}</span>
             <span class="f-gem">${gem(card.rarity)}</span>
           </div>
           <div class="f-foot">
-            <div class="f-name">${esc(card.name)}</div>
+            <div class="f-name${nome.duas ? ' f-name2' : ''}" style="font-size:${nome.size.toFixed(2)}cqw">${nome.html}</div>
             <div class="f-sub">${esc(cardSubtitle(card))}</div>
             <div class="f-rar">${esc(rarityLine(card))}</div>
           </div>

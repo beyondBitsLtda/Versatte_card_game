@@ -3,7 +3,7 @@
 //  Cartas que o jogador não tem podem ser EMPRESTADAS do baralho,
 //  sempre com desempenho reduzido (regras em LOAN, js/data.js).
 // ============================================================
-import { ALL_CARDS, CARD_BY_UID, TEAM_BY_ID, POSITIONS, RARITIES, CREST_MORAL, ABILITIES, LOAN, COINS, PACK_STYLE, COMPETITIONS, LEGACY_UIDS } from '../data.js';
+import { ALL_CARDS, CARD_BY_UID, TEAM_BY_ID, POSITIONS, RARITIES, CREST_MORAL, ABILITIES, LOAN, COINS, PACK_STYLE, COMPETITIONS, LEGACY_UIDS, ELENCO_EDICAO } from '../data.js';
 import { state, save, ownedCount, addPacks } from '../state.js';
 import { cardHTML, gem, abilityText, lazyCards } from '../cards.js';
 import {
@@ -561,7 +561,7 @@ function pickPlayer(slotKey, onDone) {
         const w = where(c.uid);
         return `<button class="pp ${c.uid === current ? 'on' : ''}" data-uid="${c.uid}" style="--rc:${RARITIES[c.rarity].color}">
           <span class="pp-v ${nat ? '' : 'off'}">${val(c)}</span>
-          <span class="pp-n"><b>${gem(c.rarity)} ${esc(c.name)}</b><small>${POSITIONS[c.pos].label} · ${esc(c.teamData.abbr)} · OVR ${c.ovr}${c.edition !== 'Elenco 2026' ? ` · ${esc(c.edition)}` : ''}</small></span>
+          <span class="pp-n"><b>${gem(c.rarity)} ${esc(c.name)}</b><small>${POSITIONS[c.pos].label} · ${esc(c.teamData.abbr)} · OVR ${c.ovr}${c.edition !== ELENCO_EDICAO ? ` · ${esc(c.edition)}` : ''}</small></span>
           ${w ? `<span class="pp-w">${w}</span>` : ''}${nat ? '' : '<span class="pp-w off">fora de posição</span>'}
         </button>`;
       }).join('')}` : '<p class="fine">Você ainda não tem cartas de jogador — abra pacotes ou use vagas de empréstimo.</p>'}

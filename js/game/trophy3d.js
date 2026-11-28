@@ -235,15 +235,28 @@ export function mountTrophy(el, type, { locked = false, spin = 0.6, interactive 
   return { destroy() { m.alive = false; mounts.delete(m); canvas.remove(); } };
 }
 
-let last = performance.now();
+let last = performance.now(), skip = false;
 function loop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  raf = mounts.size ? requestAnimationFrame(loop) : 0;
+  // os troféus giram devagar: 30 quadros/s bastam e custam metade (antes era o pior gasto da aba Jogar)
+  skip = !skip; if (skip) return;
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const vis = [];
   for (const m of [...mounts]) {
     if (!m.el.isConnected) { mounts.delete(m); continue; }
     const r = m.el.getBoundingClientRect();
     if (r.width < 2 || r.bottom < 0 || r.top > innerHeight) continue;      // fora da tela: não desenha
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);   // 1,5x já fica nítido e desenha ~45% menos pixels que 2x
+    vis.push([m, Math.round(r.width * dpr), Math.round(r.height * dpr)]);
+  }
+  if (!vis.length) return;
+  // o buffer do WebGL só cresce: redimensioná-lo para cada troféu, a cada quadro, realocava memória na GPU.
+  // Cada troféu é desenhado no canto inferior esquerdo (viewport + scissor) e copiado para o seu canvas.
+  const W = Math.max(...vis.map(v => v[1])), H = Math.max(...vis.map(v => v[2]));
+  const buf = renderer.domElement;
+  if (buf.width < W || buf.height < H) renderer.setSize(Math.max(buf.width, W), Math.max(buf.height, H), false);
+  renderer.setScissorTest(true);
+  for (const [m, w, h] of vis) {
     if (m.canvas.width !== w || m.canvas.height !== h) { m.canvas.width = w; m.canvas.height = h; }
     if (m.drag == null) { m.vel *= 0.94; m.rotY += m.vel + m.spin * dt; }
     m.group.rotation.y = m.rotY;
@@ -251,13 +264,13 @@ function loop(now) {
     if (m.intro) { const e = 1 - Math.pow(1 - k, 3); m.group.scale.setScalar(0.2 + 0.8 * e); m.group.rotation.y += (1 - e) * 6; m.group.position.y = -1.05 + (1 - e) * -1.5; }
     m.group.position.y += Math.sin(now / 900) * 0.0008;
     m.spinners.forEach((s, i) => { s.rotation.y += dt * (i % 2 ? -0.6 : 0.9); });
-    renderer.setSize(w, h, false);
+    renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h);
     m.cam.aspect = w / h; m.cam.updateProjectionMatrix();
     renderer.render(m.scene, m.cam);
     m.ctx.clearRect(0, 0, w, h);
-    m.ctx.drawImage(renderer.domElement, 0, 0, w, h);
+    m.ctx.drawImage(buf, 0, buf.height - h, w, h, 0, 0, w, h);
   }
-  raf = mounts.size ? requestAnimationFrame(loop) : 0;
+  renderer.setScissorTest(false);
 }
 
 /** Monta todos os troféus marcados com data-trophy dentro de root. */

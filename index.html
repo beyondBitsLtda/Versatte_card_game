@@ -15,8 +15,41 @@
   <link rel="apple-touch-icon" href="assets/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- tipografia do site versattesports.com.br: letreiro de estádio, texto e pincel de assinatura -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Figtree:wght@400;500;600;700;800&family=Mr+Dafoe&display=swap">
+  <!-- tipografia do site versattesports.com.br: letreiro de estádio, texto e pincel de assinatura.
+       Carregada sem bloquear a primeira pintura (a fonte entra assim que chega: display=swap). -->
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Figtree:wght@400;500;600;700;800&family=Mr+Dafoe&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Figtree:wght@400;500;600;700;800&family=Mr+Dafoe&display=swap"></noscript>
+  <!-- todos os módulos do app baixam em paralelo (sem isto, cada nível de import esperava o anterior: 6 idas à rede) -->
+  <link rel="modulepreload" href="js/app.js">
+  <link rel="modulepreload" href="js/views.js">
+  <link rel="modulepreload" href="js/game/multiplayer.js">
+  <link rel="modulepreload" href="js/debug.js">
+  <link rel="modulepreload" href="js/pagamento.js">
+  <link rel="modulepreload" href="js/pack.js">
+  <link rel="modulepreload" href="js/game/online-live.js">
+  <link rel="modulepreload" href="js/game/club.js">
+  <link rel="modulepreload" href="js/colecoes2026.js">
+  <link rel="modulepreload" href="js/net/economy.js">
+  <link rel="modulepreload" href="js/imagens.js">
+  <link rel="modulepreload" href="js/game/online-core.js">
+  <link rel="modulepreload" href="js/game/textmatch.js">
+  <link rel="modulepreload" href="js/game/tournament.js">
+  <link rel="modulepreload" href="js/game/trophy3d.js">
+  <link rel="modulepreload" href="js/net/online.js">
+  <link rel="modulepreload" href="js/config.js">
+  <link rel="modulepreload" href="js/gacha.js">
+  <link rel="modulepreload" href="js/cards.js">
+  <link rel="modulepreload" href="js/desktop.js">
+  <link rel="modulepreload" href="js/game/engine.js">
+  <link rel="modulepreload" href="js/game/live.js">
+  <link rel="modulepreload" href="js/game/subs.js">
+  <link rel="modulepreload" href="js/game/shootout.js">
+  <link rel="modulepreload" href="js/state.js">
+  <link rel="modulepreload" href="js/data.js">
+  <link rel="modulepreload" href="js/economy-core.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/fx.js">
+  <link rel="modulepreload" href="js/game/match.js">
   <script>
     /* Ajuste de tela: mede a área visível e, se o celular abrir a página com viewport de
        desktop (ex.: "Site para computador"), aplica zoom para tudo voltar ao tamanho real.
@@ -78,7 +111,7 @@
   <div class="shell">
     <header class="topbar">
       <button class="brand" aria-label="Início">
-        <img src="assets/logo-versatte.png" alt="">
+        <img src="assets/logo-versatte-320.webp" alt="">
         <span>VERSATTE <b>CARDS</b></span>
       </button>
       <div class="chips" id="chips"></div>

@@ -312,13 +312,15 @@ const COMMON_TIPS = {
 };
 
 const clampOvr = v => Math.max(55, Math.min(92, Math.round(Number(v) || 68)));
+// rótulo atemporal das cartas do elenco (antes "Elenco 2026"); a edição 2027 entra como novas cartas
+export const ELENCO_EDICAO = 'Elenco';
 const ELENCO = SA_ELENCO.filter(p => TEAM_BY_ID[p.team]).map(p => p.kind === 'coach'
-  ? { id: p.id, name: p.name, full: p.full, team: p.team, kind: 'coach', pos: 'TEC', shirt: null, nat: p.nat, rarity: 'comum', edition: 'Elenco 2026', era: '2026',
-      highlight: p.highlight || `Técnico do ${TEAM_BY_ID[p.team].name} na temporada 2026.`,
-      fact: p.fact || 'Os técnicos completam o álbum do elenco 2026.' }
+  ? { id: p.id, name: p.name, full: p.full, team: p.team, kind: 'coach', pos: 'TEC', shirt: null, nat: p.nat, rarity: 'comum', edition: ELENCO_EDICAO, era: 'Atual',
+      highlight: p.highlight || `Técnico do ${TEAM_BY_ID[p.team].name}.`,
+      fact: p.fact || 'Os técnicos completam o álbum do elenco.' }
   : { id: p.id, name: p.name, full: p.full, team: p.team, pos: POSITIONS[p.pos] ? p.pos : 'MEI', ovr: clampOvr(p.ovr), shirt: p.shirt ?? null, nat: p.nat,
-      starter: p.starter, rarity: 'comum', edition: 'Elenco 2026', era: '2026',
-      highlight: p.highlight || `Do elenco do ${TEAM_BY_ID[p.team].name} na temporada 2026.`,
+      starter: p.starter, rarity: 'comum', edition: ELENCO_EDICAO, era: 'Atual',
+      highlight: p.highlight || `Do elenco do ${TEAM_BY_ID[p.team].name}.`,
       fact: p.fact || COMMON_TIPS[POSITIONS[p.pos] ? p.pos : 'MEI'] });
 const retroEdition = r => ({ rara: 'Ídolo', muito: 'Lenda', especial: 'Prime' }[r] || 'Ídolo');
 const RETRO_EXTRA = SA_RETRO.filter(p => TEAM_BY_ID[p.team]).map(p => ({ ...p, pos: POSITIONS[p.pos] ? p.pos : 'MEI', ovr: clampOvr(p.ovr),
@@ -648,6 +650,7 @@ export const COLLECTIONS = [
   {
     id: 'jogadores', name: 'Jogadores', short: 'Jogadores',
     tagline: 'Elenco, ídolos, lendas e versões Prime',
+    aviso: 'Edição 2027: novas cartas de jogadores chegam no ano que vem.',
     packTitle: ['CRAQUES', 'LENDAS'],
     theme: { c1: '#3B1670', c2: '#FFC940', glow: '#B866FF' },
     cards: build('jogadores', 'jog', PLAYER_CARDS, 'player'),
@@ -697,7 +700,11 @@ export const COLLECTIONS = [
   },
 ];
 
+/** Pacote diário grátis (qualquer coleção): pequena chance de 1 das cartas vir da coleção DOOMSDAY. */
+export const FREE_BONUS = { collection: 'juizo-final', chance: 0.02 };
+
 export const UPCOMING = [
+  { name: 'Jogadores · Edição 2027', when: 'Ano que vem' },
   { name: 'Camisas Históricas', when: 'Em breve' },
   { name: 'Libertadores', when: '2027' },
   { name: 'Seleções', when: '2027' },

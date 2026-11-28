@@ -2,14 +2,14 @@
 import { state, save, onChange, freeAvailable, msToNextFree, readyPrizes, packCount, totalPacks } from './state.js';
 import { PACK_STYLE, COLLECTION_BY_ID, COLLECTIONS } from './data.js';
 import { homeView, albumView, cardsView, prizesView, shopView, authView, openProfile, cleanupView } from './views.js';
-import { isOnline, resumeSession, refreshProfile, startPolling, onInbox } from './net/online.js';
+import { isOnline, isAdmin, resumeSession, refreshProfile, startPolling, onInbox } from './net/online.js';
 import { onlineView, initMultiplayer, pendingCount } from './game/multiplayer.js';
 import { COINS } from './data.js';
 import { startOpening } from './pack.js';
 import { openDebug } from './debug.js';
 import { clubView } from './game/club.js';
 import { burst, sfx, haptic } from './fx.js';
-import { icon, esc, toast, wait, fmtCountdown } from './ui.js';
+import { icon, esc, el, toast, wait, fmtCountdown } from './ui.js';
 import { initDesktop, isDesk } from './desktop.js';
 import { ageGate, resumeCheckout } from './pagamento.js';
 
@@ -21,11 +21,20 @@ const ROUTES = {
   shop:   { view: shopView,   label: 'Loja',    icon: 'bag' },
   cards:  { view: cardsView,  label: 'Cartas',  icon: 'cards', hidden: true, tab: 'album' },
   online: { view: onlineView, label: 'Online',  icon: 'user',  hidden: true, tab: 'jogar' },
+  admin:  { view: adminRoute, label: 'Admin',   icon: 'shield', hidden: true, tab: 'admin' },
 };
+// painel do administrador: módulo carregado só quando a tela abre (não pesa para quem joga)
+function adminRoute(app) {
+  const node = el('<div class="adm-wrap"><p class="adm-carregando"><span class="spinner"></span> Carregando painel…</p></div>');
+  import('./admin.js')
+    .then(m => { if (node.isConnected) m.adminView(app, node); })
+    .catch(() => { node.innerHTML = '<p class="empty">Não foi possível carregar o painel. Confira a internet e tente de novo.</p>'; });
+  return node;
+}
 // ordem da navegação; no celular as rotas "hidden" não aparecem na barra (ficam dentro das telas),
 // no computador todas viram itens da barra lateral (atalhos 1 a 7)
 const NAV = ['home', 'album', 'cards', 'jogar', 'online', 'prizes', 'shop'];
-const TITLES = { home: 'Início', album: 'Álbum', cards: 'Minhas cartas', jogar: 'Modo Clube', online: 'Online', prizes: 'Prêmios', shop: 'Loja' };
+const TITLES = { home: 'Início', album: 'Álbum', cards: 'Minhas cartas', jogar: 'Modo Clube', online: 'Online', prizes: 'Prêmios', shop: 'Loja', admin: 'Administração' };
 const DESK_LABEL = { cards: 'Minhas cartas', jogar: 'Modo Clube' };
 
 const $ = s => document.querySelector(s);
@@ -98,14 +107,19 @@ function renderChrome() {
     <button class="chip-stat" data-go="shop" data-coins aria-label="Moedas">${icon.coin}<b>${state.coins}</b></button>
     <button class="chip-stat premium" data-go="shop" aria-label="Pacotes">${icon.pack}<b>${totalPacks()}</b></button>
     ${isOnline() ? `<button class="chip-icon online" data-go="online" aria-label="Multiplayer">${icon.user}${pendingCount() ? `<i class="badge">${pendingCount()}</i>` : ''}</button>` : ''}
+    ${isOnline() && isAdmin() ? `<button class="chip-icon chip-adm" data-go="admin" aria-label="Painel do administrador" title="Painel do administrador">${icon.shield}</button>` : ''}
     ${state.settings.debug ? `<button class="chip-icon" data-debug aria-label="Modo debug">${icon.bug}</button>` : ''}
     <button class="avatar" data-profile aria-label="Perfil">${esc((state.user?.name || '?')[0].toUpperCase())}</button>`;
 }
 
 // ---------- intro ----------
+// toca no máximo uma vez por dia neste aparelho (antes rodava a cada abertura: ~4 s + um toque até entrar)
+const INTRO_DIA = 'versatte-intro-dia';
+const introHoje = () => { try { return localStorage.getItem(INTRO_DIA) === new Date().toDateString(); } catch { return false; } };
 async function playIntro(force = false) {
   const intro = $('#intro');
-  if (!force && !state.settings.intro) return;
+  if (!force && (!state.settings.intro || introHoje())) return;
+  try { localStorage.setItem(INTRO_DIA, new Date().toDateString()); } catch { /* sem armazenamento */ }
   intro.hidden = false;
   intro.className = 'intro';
   let skip = false;

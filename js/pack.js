@@ -18,7 +18,7 @@ function packArt(col, type) {
       <div class="pk-crimp top"></div>
       <div class="pk-crimp bottom"></div>
       <div class="pk-brand">VERSATTE <b>CARDS</b></div>
-      <div class="pk-emblem"><img src="assets/logo-versatte.png" alt="" draggable="false"></div>
+      <div class="pk-emblem"><img src="assets/logo-versatte-320.webp" alt="" draggable="false"></div>
       <div class="pk-title"><span>${l1}</span><strong${col.packTitleScale ? ` style="font-size:calc(var(--pw) * ${.27 * col.packTitleScale})"` : ''}>${l2}</strong></div>
       ${col.premiumOnly ? '<div class="pk-special">EDIÇÃO ESPECIAL</div>' : ''}
       <div class="pk-badge">${premium ? icon.sparkle + ' ' : ''}${PACK_STYLE[type].badge}</div>
@@ -183,9 +183,10 @@ export async function startOpening(collectionId, type, { onDone } = {}) {
     if (r === 'especial') { node.classList.add('rays'); confetti(colors); haptic([60, 40, 120]); }
     else if (ord >= 1) haptic(25);
     it.stopTilt = attachTilt(it.node, { max: 14 });
-    chip.innerHTML = it.isNew
+    const bonus = it.card.collection !== collectionId ? `<b class="new bonus">${esc(COLLECTION_BY_ID[it.card.collection].short)}!</b> ` : '';   // carta extra de outra coleção (DOOMSDAY no pacote grátis)
+    chip.innerHTML = bonus + (it.isNew
       ? `<b class="new">NOVA!</b> ${rarityTag(r)}`
-      : `<span class="dupe">Repetida · ×${it.copies}</span> <b class="pts">${icon.coin}+${it.points}</b>`;
+      : `<span class="dupe">Repetida · ×${it.copies}</span> <b class="pts">${icon.coin}+${it.points}</b>`);
     chip.className = `reveal-chip show ${it.isNew ? 'is-new' : ''}`;
     if (!it.isNew) setTimeout(() => sfx.coin(), 250);
     it.revealed = true;
