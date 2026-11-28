@@ -1,4 +1,6 @@
 // Gerado por processar_r3.py a partir da pesquisa de novembro de 2026. Não edite à mão: rode o script de novo.
+// Em 2026-11-28 os textos do elenco (SA_ELENCO) que citavam 2026 foram reescritos sem o ano, à mão (o script não
+// está no repositório): as cartas de jogadores deixaram de ser "Série A 2026" e a Edição 2027 entra como cartas novas.
 export const SA_ELENCO = [
  {
   "id": "balbuena",
@@ -51,7 +53,7 @@ export const SA_ELENCO = [
   "shirt": 19,
   "nat": "Colômbia",
   "ovr": 74,
-  "highlight": "Capitão e camisa 19, meio-campista titular do Coxa em 2026.",
+  "highlight": "Capitão e camisa 19, meio-campista titular do Coxa.",
   "fact": "Colombiano, foi convocado para a seleção da Colômbia.",
   "starter": true,
   "kind": "player"
@@ -94,7 +96,7 @@ export const SA_ELENCO = [
   "nat": "Colômbia",
   "ovr": 65,
   "highlight": "Ponta colombiano, entrou contra o Mirassol.",
-  "fact": "Chegou em agosto de 2026, vindo do América de Cali.",
+  "fact": "Chegou em agosto, vindo do América de Cali.",
   "starter": false,
   "kind": "player"
  },
@@ -135,7 +137,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Portugal",
   "ovr": 70,
-  "highlight": "Técnico do Palmeiras finalista da Libertadores e da Copa do Brasil 2026.",
+  "highlight": "Técnico do Palmeiras finalista da Libertadores e da Copa do Brasil.",
   "fact": "No comando do Palmeiras desde novembro de 2020, é o técnico mais vitorioso da história do clube.",
   "starter": false,
   "kind": "coach"
@@ -149,8 +151,8 @@ export const SA_ELENCO = [
   "shirt": 1,
   "nat": "Brasil",
   "ovr": 78,
-  "highlight": "Herói nos pênaltis que levou o Palmeiras à final da Libertadores 2026.",
-  "fact": "Defendeu duas cobranças na disputa de pênaltis contra o Fluminense na semifinal da Libertadores 2026.",
+  "highlight": "Herói nos pênaltis que levou o Palmeiras à final da Libertadores.",
+  "fact": "Defendeu duas cobranças na disputa de pênaltis contra o Fluminense na semifinal da Libertadores.",
   "starter": true,
   "kind": "player"
  },
@@ -178,7 +180,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 76,
   "highlight": "Zagueiro titular do Palmeiras, renovado até 2029.",
-  "fact": "Passou dos 250 jogos pelo Palmeiras em 2026, contra o Fluminense, na Libertadores.",
+  "fact": "Passou dos 250 jogos pelo Palmeiras contra o Fluminense, na Libertadores.",
   "starter": true,
   "kind": "player"
  },
@@ -191,7 +193,7 @@ export const SA_ELENCO = [
   "shirt": 2,
   "nat": "Argentina",
   "ovr": 76,
-  "highlight": "Zagueiro argentino contratado junto ao Botafogo em maio de 2026.",
+  "highlight": "Zagueiro argentino contratado junto ao Botafogo em maio.",
   "fact": "Estreou pelo Palmeiras depois da Copa do Mundo e virou titular no trio de zaga.",
   "starter": true,
   "kind": "player"
@@ -205,7 +207,7 @@ export const SA_ELENCO = [
   "shirt": 4,
   "nat": "Argentina",
   "ovr": 75,
-  "highlight": "Ala direito argentino, titular nas semifinais da Copa do Brasil 2026.",
+  "highlight": "Ala direito argentino, titular nas semifinais da Copa do Brasil.",
   "fact": "Renovou contrato com o Palmeiras até 2030.",
   "starter": true,
   "kind": "player"
@@ -220,7 +222,7 @@ export const SA_ELENCO = [
   "nat": "Uruguai",
   "ovr": 78,
   "highlight": "Ala esquerdo uruguaio da seleção celeste e titular do Palmeiras.",
-  "fact": "Passou por cirurgia no tornozelo em 2026 e voltou a ser titular no Palmeiras.",
+  "fact": "Passou por cirurgia no tornozelo e voltou a ser titular no Palmeiras.",
   "starter": true,
   "kind": "player"
  },
@@ -233,8 +235,8 @@ export const SA_ELENCO = [
   "shirt": 17,
   "nat": "Brasil",
   "ovr": 77,
-  "highlight": "Volante contratado do Botafogo no início de 2026.",
-  "fact": "Chegou ao Palmeiras em janeiro de 2026 com contrato até 2028.",
+  "highlight": "Volante contratado do Botafogo no início da temporada.",
+  "fact": "Chegou ao Palmeiras em janeiro, com contrato até 2028.",
   "starter": true,
   "kind": "player"
  },
@@ -247,7 +249,7 @@ export const SA_ELENCO = [
   "shirt": 8,
   "nat": "Brasil",
   "ovr": 78,
-  "highlight": "Meio-campista camisa 8, titular no Palmeiras de 2026.",
+  "highlight": "Meio-campista camisa 8, titular no Palmeiras.",
   "fact": "Revelado na base do Manchester United, nasceu na Bélgica e defende a seleção brasileira.",
   "starter": true,
   "kind": "player"
@@ -261,8 +263,8 @@ export const SA_ELENCO = [
   "shirt": 18,
   "nat": "Paraguai",
   "ovr": 77,
-  "highlight": "Meia artilheiro do Palmeiras no Brasileirão 2026, com 10 gols.",
-  "fact": "Dividia a artilharia do Palmeiras no Brasileirão 2026 com Flaco López.",
+  "highlight": "Meia artilheiro do Palmeiras no Brasileirão, com 10 gols.",
+  "fact": "Dividia a artilharia do Palmeiras no Brasileirão com Flaco López.",
   "starter": true,
   "kind": "player"
  },
@@ -276,7 +278,7 @@ export const SA_ELENCO = [
   "nat": "Colômbia",
   "ovr": 82,
   "highlight": "Colombiano contratado junto ao Wolverhampton por 25 milhões de euros.",
-  "fact": "Contratação mais cara do Palmeiras em 2026, voltou ao Brasil depois de brilhar no Fluminense.",
+  "fact": "Contratação mais cara do Palmeiras na temporada, voltou ao Brasil depois de brilhar no Fluminense.",
   "starter": true,
   "kind": "player"
  },
@@ -289,8 +291,8 @@ export const SA_ELENCO = [
   "shirt": 42,
   "nat": "Argentina",
   "ovr": 80,
-  "highlight": "Artilheiro do Palmeiras na temporada 2026, com 24 gols.",
-  "fact": "Marcou seu primeiro gol pela seleção argentina em 2026.",
+  "highlight": "Artilheiro do Palmeiras na temporada, com 24 gols.",
+  "fact": "Marcou seu primeiro gol pela seleção argentina.",
   "starter": true,
   "kind": "player"
  },
@@ -345,7 +347,7 @@ export const SA_ELENCO = [
   "shirt": 19,
   "nat": "Paraguai",
   "ovr": 70,
-  "highlight": "Ponta paraguaio que voltou de lesão na coxa em novembro de 2026.",
+  "highlight": "Ponta paraguaio que voltou de lesão na coxa em novembro.",
   "fact": "Chegou ao Palmeiras vindo do Nottingham Forest, da Inglaterra.",
   "starter": false,
   "kind": "player"
@@ -359,8 +361,8 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Portugal",
   "ovr": 70,
-  "highlight": "Técnico do Flamengo líder do Brasileirão 2026.",
-  "fact": "Assumiu o Flamengo em março de 2026, no lugar de Filipe Luís.",
+  "highlight": "Técnico do Flamengo líder do Brasileirão.",
+  "fact": "Assumiu o Flamengo em março, no lugar de Filipe Luís.",
   "starter": false,
   "kind": "coach"
  },
@@ -415,8 +417,8 @@ export const SA_ELENCO = [
   "shirt": 4,
   "nat": "Brasil",
   "ovr": 78,
-  "highlight": "Zagueiro titular do Flamengo na campanha de liderança do Brasileirão 2026.",
-  "fact": "Converteu sua cobrança na disputa de pênaltis contra o Estudiantes na Libertadores 2026.",
+  "highlight": "Zagueiro titular do Flamengo na campanha de liderança do Brasileirão.",
+  "fact": "Converteu sua cobrança na disputa de pênaltis contra o Estudiantes na Libertadores.",
   "starter": true,
   "kind": "player"
  },
@@ -429,7 +431,7 @@ export const SA_ELENCO = [
   "shirt": 6,
   "nat": "Brasil",
   "ovr": 75,
-  "highlight": "Lateral-esquerdo titular contra o Grêmio, em 4 de novembro de 2026.",
+  "highlight": "Lateral-esquerdo titular na vitória por 3 a 1 sobre o Grêmio.",
   "fact": "Jogou no Spartak Moscou, da Rússia, antes de chegar ao Flamengo, em 2022.",
   "starter": true,
   "kind": "player"
@@ -499,8 +501,8 @@ export const SA_ELENCO = [
   "shirt": 16,
   "nat": "Brasil",
   "ovr": 78,
-  "highlight": "Ponta-esquerda, segundo maior artilheiro do Flamengo em 2026.",
-  "fact": "Marcou dois gols na goleada de 4 a 1 sobre o Vasco, em outubro de 2026.",
+  "highlight": "Ponta-esquerda, segundo maior artilheiro do Flamengo na temporada.",
+  "fact": "Marcou dois gols na goleada de 4 a 1 sobre o Vasco.",
   "starter": true,
   "kind": "player"
  },
@@ -513,8 +515,8 @@ export const SA_ELENCO = [
   "shirt": 9,
   "nat": "Brasil",
   "ovr": 82,
-  "highlight": "Artilheiro do Flamengo na temporada 2026, com 28 gols.",
-  "fact": "Fez dois gols no clássico contra o Vasco e mais dois contra o Grêmio, em 2026.",
+  "highlight": "Artilheiro do Flamengo na temporada, com 28 gols.",
+  "fact": "Fez dois gols no clássico contra o Vasco e mais dois contra o Grêmio.",
   "starter": true,
   "kind": "player"
  },
@@ -527,8 +529,8 @@ export const SA_ELENCO = [
   "shirt": 20,
   "nat": "Brasil",
   "ovr": 80,
-  "highlight": "Cria da base que voltou ao Flamengo em 2026, vindo do West Ham.",
-  "fact": "Voltou ao Flamengo em 2026 em negócio de 42 milhões de euros com o West Ham.",
+  "highlight": "Cria da base que voltou ao Flamengo, vindo do West Ham.",
+  "fact": "Voltou ao Flamengo em negócio de 42 milhões de euros com o West Ham.",
   "starter": false,
   "kind": "player"
  },
@@ -541,7 +543,7 @@ export const SA_ELENCO = [
   "shirt": 27,
   "nat": "Brasil",
   "ovr": 74,
-  "highlight": "Atacante experiente e ídolo, opção vinda do banco em 2026.",
+  "highlight": "Atacante experiente e ídolo, opção vinda do banco.",
   "fact": "Ídolo rubro-negro, foi campeão de três Libertadores pelo Flamengo.",
   "starter": false,
   "kind": "player"
@@ -556,7 +558,7 @@ export const SA_ELENCO = [
   "nat": "Colômbia",
   "ovr": 74,
   "highlight": "Meia colombiano que alterna entre titular e reserva com Jardim.",
-  "fact": "Foi titular na vitória por 3 a 1 sobre o Grêmio, no Maracanã, em novembro de 2026.",
+  "fact": "Foi titular na vitória por 3 a 1 sobre o Grêmio, no Maracanã.",
   "starter": false,
   "kind": "player"
  },
@@ -569,7 +571,7 @@ export const SA_ELENCO = [
   "shirt": 22,
   "nat": "Brasil",
   "ovr": 72,
-  "highlight": "Lateral que revezou com Varela e Ayrton Lucas na reta final de 2026.",
+  "highlight": "Lateral que revezou com Varela e Ayrton Lucas na reta final da temporada.",
   "fact": "Jogou por Barcelona, Tottenham e Milan antes de chegar ao Flamengo.",
   "starter": false,
   "kind": "player"
@@ -583,7 +585,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Holanda",
   "ovr": 70,
-  "highlight": "Técnico do Corinthians desde outubro de 2026.",
+  "highlight": "Técnico do Corinthians desde outubro.",
   "fact": "Único jogador a ganhar a Champions League por três clubes: Ajax, Real Madrid e Milan.",
   "starter": false,
   "kind": "coach"
@@ -625,7 +627,7 @@ export const SA_ELENCO = [
   "shirt": 5,
   "nat": "Brasil",
   "ovr": 74,
-  "highlight": "Zagueiro titular do Corinthians na reta final do Brasileirão 2026.",
+  "highlight": "Zagueiro titular do Corinthians na reta final do Brasileirão.",
   "fact": "Passou por Red Bull Salzburg, Leverkusen e PSV antes de chegar ao Corinthians.",
   "starter": true,
   "kind": "player"
@@ -639,8 +641,8 @@ export const SA_ELENCO = [
   "shirt": 13,
   "nat": "Brasil",
   "ovr": 74,
-  "highlight": "Zagueiro artilheiro do Corinthians em 2026, com 9 gols.",
-  "fact": "Dividia a artilharia do Corinthians na temporada com Yuri Alberto, até novembro de 2026.",
+  "highlight": "Zagueiro artilheiro do Corinthians na temporada, com 9 gols.",
+  "fact": "Dividia a artilharia do Corinthians na temporada com Yuri Alberto.",
   "starter": true,
   "kind": "player"
  },
@@ -654,7 +656,7 @@ export const SA_ELENCO = [
   "nat": "Argentina",
   "ovr": 73,
   "highlight": "Lateral-esquerdo argentino titular do Corinthians.",
-  "fact": "Salvou uma bola em cima da linha no 0 a 0 contra o São Paulo, em novembro de 2026.",
+  "fact": "Salvou uma bola em cima da linha no 0 a 0 contra o São Paulo.",
   "starter": true,
   "kind": "player"
  },
@@ -667,8 +669,8 @@ export const SA_ELENCO = [
   "shirt": 49,
   "nat": "Brasil",
   "ovr": 72,
-  "highlight": "Volante revelado na base do Corinthians, titular em 2026.",
-  "fact": "Marcou 6 gols pelo Corinthians na temporada 2026 até novembro.",
+  "highlight": "Volante revelado na base do Corinthians, titular do time.",
+  "fact": "Marcou 6 gols pelo Corinthians na temporada até novembro.",
   "starter": true,
   "kind": "player"
  },
@@ -710,7 +712,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 72,
   "highlight": "Lateral de origem usado por Seedorf mais avançado no ataque.",
-  "fact": "Marcou 5 gols pelo Corinthians no Brasileirão 2026 até novembro.",
+  "fact": "Marcou 5 gols pelo Corinthians no Brasileirão até novembro.",
   "starter": true,
   "kind": "player"
  },
@@ -737,7 +739,7 @@ export const SA_ELENCO = [
   "shirt": 9,
   "nat": "Brasil",
   "ovr": 77,
-  "highlight": "Centroavante e artilheiro do Corinthians em 2026, com 9 gols.",
+  "highlight": "Centroavante e artilheiro do Corinthians na temporada, com 9 gols.",
   "fact": "Revelado pelo Santos, defende o Corinthians desde 2022.",
   "starter": true,
   "kind": "player"
@@ -780,7 +782,7 @@ export const SA_ELENCO = [
   "nat": "Uruguai",
   "ovr": 68,
   "highlight": "Lateral uruguaio titular no clássico contra o São Paulo.",
-  "fact": "Substituiu o suspenso Matheuzinho no 0 a 0 contra o São Paulo, em novembro de 2026.",
+  "fact": "Substituiu o suspenso Matheuzinho no 0 a 0 contra o São Paulo.",
   "starter": false,
   "kind": "player"
  },
@@ -807,7 +809,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Técnico do São Paulo desde maio de 2026.",
+  "highlight": "Técnico do São Paulo desde maio.",
   "fact": "Campeão da Copa do Brasil de 2023 pelo São Paulo e ex-técnico da seleção brasileira.",
   "starter": false,
   "kind": "coach"
@@ -836,7 +838,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 70,
   "highlight": "Volante adaptado ao trio de zaga de Dorival Júnior.",
-  "fact": "Foi titular no clássico contra o Corinthians, em 4 de novembro de 2026.",
+  "fact": "Foi titular no clássico contra o Corinthians.",
   "starter": true,
   "kind": "player"
  },
@@ -864,7 +866,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 68,
   "highlight": "Zagueiro titular no trio de defesa do São Paulo.",
-  "fact": "Foi titular no clássico contra o Corinthians, em 4 de novembro de 2026.",
+  "fact": "Foi titular no clássico contra o Corinthians.",
   "starter": true,
   "kind": "player"
  },
@@ -878,7 +880,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 72,
   "highlight": "Ala direito emprestado pelo Wolverhampton.",
-  "fact": "Chegou ao São Paulo em setembro de 2026, por empréstimo do Wolverhampton.",
+  "fact": "Chegou ao São Paulo em setembro, por empréstimo do Wolverhampton.",
   "starter": true,
   "kind": "player"
  },
@@ -892,7 +894,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 68,
   "highlight": "Volante da base que se firmou no meio do São Paulo.",
-  "fact": "Ganhou espaço como titular no meio-campo do São Paulo no segundo semestre de 2026.",
+  "fact": "Ganhou espaço como titular no meio-campo do São Paulo no segundo semestre.",
   "starter": true,
   "kind": "player"
  },
@@ -948,7 +950,7 @@ export const SA_ELENCO = [
   "nat": "Argentina",
   "ovr": 76,
   "highlight": "Capitão e centroavante argentino do São Paulo.",
-  "fact": "Ídolo da torcida, renovou contrato com o São Paulo em 2026.",
+  "fact": "Ídolo da torcida, renovou contrato com o São Paulo.",
   "starter": true,
   "kind": "player"
  },
@@ -961,7 +963,7 @@ export const SA_ELENCO = [
   "shirt": 7,
   "nat": "Brasil",
   "ovr": 76,
-  "highlight": "Ídolo que voltou de cirurgia no tendão em novembro de 2026.",
+  "highlight": "Ídolo que voltou de cirurgia no tendão em novembro.",
   "fact": "Foi vice-campeão da Champions League com o Tottenham em 2019.",
   "starter": false,
   "kind": "player"
@@ -1017,7 +1019,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Técnico do Santos desde março de 2026.",
+  "highlight": "Técnico do Santos desde março.",
   "fact": "Como técnico, conquistou a Libertadores de 2013 pelo Atlético-MG.",
   "starter": true,
   "kind": "coach"
@@ -1032,7 +1034,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 72,
   "highlight": "Herdou o gol titular após a lesão de Gabriel Brazão.",
-  "fact": "Assumiu a meta santista em setembro de 2026, com Brazão fora do restante da temporada.",
+  "fact": "Assumiu a meta santista em setembro, com Brazão fora do restante da temporada.",
   "starter": true,
   "kind": "player"
  },
@@ -1074,7 +1076,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 74,
   "highlight": "Zagueiro canhoto e titular da defesa santista.",
-  "fact": "Marcou o gol de empate contra o Bahia aos 48 do segundo tempo, em outubro de 2026.",
+  "fact": "Marcou o gol de empate contra o Bahia aos 48 do segundo tempo.",
   "starter": true,
   "kind": "player"
  },
@@ -1130,7 +1132,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 78,
   "highlight": "Meia de seleção no meio-campo do Santos.",
-  "fact": "Marcou o gol santista na derrota por 2 a 1 para o Bragantino, em 2/11/2026.",
+  "fact": "Marcou o gol santista na derrota por 2 a 1 para o Bragantino.",
   "starter": true,
   "kind": "player"
  },
@@ -1172,7 +1174,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 76,
   "highlight": "Centroavante titular, emprestado pelo Cruzeiro.",
-  "fact": "Está emprestado pelo Cruzeiro ao Santos até 31/12/2026.",
+  "fact": "Está emprestado pelo Cruzeiro ao Santos até o fim da temporada.",
   "starter": true,
   "kind": "player"
  },
@@ -1241,7 +1243,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Técnico do Botafogo desde setembro de 2026.",
+  "highlight": "Técnico do Botafogo desde setembro.",
   "fact": "Comandou a Seleção Brasileira nas Copas de 2018 e 2022.",
   "starter": true,
   "kind": "coach"
@@ -1270,7 +1272,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 73,
   "highlight": "Lateral-direito titular e peça de confiança.",
-  "fact": "Deu a assistência para o gol de Edenílson contra o Atlético-MG, em 4/11/2026.",
+  "fact": "Deu a assistência para o gol de Edenílson contra o Atlético-MG.",
   "starter": true,
   "kind": "player"
  },
@@ -1326,7 +1328,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 75,
   "highlight": "Volante e meia, um dos líderes do time.",
-  "fact": "Marcou o gol do empate com o Coritiba, em 12/10/2026.",
+  "fact": "Marcou o gol do empate com o Coritiba.",
   "starter": true,
   "kind": "player"
  },
@@ -1396,7 +1398,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 73,
   "highlight": "Centroavante, autor do gol da primeira vitória de Tite.",
-  "fact": "Fez o gol do 1 a 0 sobre a Chapecoense, em 17/10/2026.",
+  "fact": "Fez o gol do 1 a 0 sobre a Chapecoense.",
   "starter": true,
   "kind": "player"
  },
@@ -1424,7 +1426,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 69,
   "highlight": "Meia experiente, decisivo contra o Atlético-MG.",
-  "fact": "Fez o gol da vitória por 1 a 0 sobre o Atlético-MG, em 4/11/2026.",
+  "fact": "Fez o gol da vitória por 1 a 0 sobre o Atlético-MG.",
   "starter": false,
   "kind": "player"
  },
@@ -1465,8 +1467,8 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Argentina",
   "ovr": 70,
-  "highlight": "Técnico do Atlético desde fevereiro de 2026.",
-  "fact": "Levou o Galo à final da Copa Sul-Americana de 2026, contra o Boca Juniors.",
+  "highlight": "Técnico do Atlético desde fevereiro.",
+  "fact": "Levou o Galo à final da Copa Sul-Americana, contra o Boca Juniors.",
   "starter": true,
   "kind": "coach"
  },
@@ -1480,7 +1482,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 76,
   "highlight": "Goleiro e capitão do Atlético.",
-  "fact": "É o capitão do elenco atleticano em 2026.",
+  "fact": "É o capitão do elenco atleticano.",
   "starter": true,
   "kind": "player"
  },
@@ -1494,7 +1496,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 72,
   "highlight": "Lateral-direito titular do Galo.",
-  "fact": "Titular na reta final do Brasileirão e da Sul-Americana de 2026.",
+  "fact": "Titular na reta final do Brasileirão e da Sul-Americana.",
   "starter": true,
   "kind": "player"
  },
@@ -1508,7 +1510,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 73,
   "highlight": "Zagueiro titular da defesa atleticana.",
-  "fact": "Marcou contra o Athletico-PR no empate por 2 a 2, em 8/10/2026.",
+  "fact": "Marcou contra o Athletico-PR no empate por 2 a 2.",
   "starter": true,
   "kind": "player"
  },
@@ -1522,7 +1524,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 68,
   "highlight": "Zagueiro da base, ganhou espaço no segundo semestre.",
-  "fact": "Convocado para a Seleção Brasileira sub-20 em novembro de 2026.",
+  "fact": "Convocado para a Seleção Brasileira sub-20.",
   "starter": true,
   "kind": "player"
  },
@@ -1536,7 +1538,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 76,
   "highlight": "Lateral-esquerdo de seleção, titular do Galo.",
-  "fact": "Marcou contra o Flamengo no Maracanã, em 26/10/2026.",
+  "fact": "Marcou contra o Flamengo no Maracanã.",
   "starter": true,
   "kind": "player"
  },
@@ -1550,7 +1552,7 @@ export const SA_ELENCO = [
   "nat": "Colômbia",
   "ovr": 74,
   "highlight": "Volante colombiano, reforço do meio do ano.",
-  "fact": "Chegou por empréstimo do River Plate na janela de 2026.",
+  "fact": "Chegou por empréstimo do River Plate.",
   "starter": true,
   "kind": "player"
  },
@@ -1564,7 +1566,7 @@ export const SA_ELENCO = [
   "nat": "Equador",
   "ovr": 73,
   "highlight": "Volante equatoriano, titular no meio-campo.",
-  "fact": "Foi expulso no jogo de volta da semifinal da Sul-Americana, em 21/10/2026.",
+  "fact": "Foi expulso no jogo de volta da semifinal da Sul-Americana.",
   "starter": true,
   "kind": "player"
  },
@@ -1620,7 +1622,7 @@ export const SA_ELENCO = [
   "nat": "Argentina",
   "ovr": 75,
   "highlight": "Atacante argentino, titular do ataque.",
-  "fact": "Marcou na vitória por 4 a 2 sobre o Santos, pelas quartas da Sul-Americana de 2026.",
+  "fact": "Marcou na vitória por 4 a 2 sobre o Santos, pelas quartas da Sul-Americana.",
   "starter": true,
   "kind": "player"
  },
@@ -1662,7 +1664,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 72,
   "highlight": "Volante de seleção, de volta ao clube formador.",
-  "fact": "Revelado pelo Atlético, voltou em agosto de 2026 após Shakhtar, Manchester United e Fenerbahçe.",
+  "fact": "Revelado pelo Atlético, voltou ao clube depois de Shakhtar, Manchester United e Fenerbahçe.",
   "starter": false,
   "kind": "player"
  },
@@ -1689,7 +1691,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Portugal",
   "ovr": 70,
-  "highlight": "Técnico do Cruzeiro desde março de 2026.",
+  "highlight": "Técnico do Cruzeiro desde março.",
   "fact": "Campeão da Libertadores e do Brasileirão de 2024 com o Botafogo.",
   "starter": true,
   "kind": "coach"
@@ -1732,7 +1734,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 76,
   "highlight": "Zagueiro de seleção e titular da defesa.",
-  "fact": "Fez o gol da vitória por 1 a 0 sobre o Remo, em 23/10/2026.",
+  "fact": "Fez o gol da vitória por 1 a 0 sobre o Remo.",
   "starter": true,
   "kind": "player"
  },
@@ -1760,7 +1762,7 @@ export const SA_ELENCO = [
   "nat": "Argentina",
   "ovr": 72,
   "highlight": "Defensor argentino que atua pela esquerda.",
-  "fact": "Marcou na vitória por 3 a 1 sobre o Vitória, em 20/9/2026.",
+  "fact": "Marcou na vitória por 3 a 1 sobre o Vitória.",
   "starter": true,
   "kind": "player"
  },
@@ -1816,7 +1818,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 78,
   "highlight": "Camisa 10 e principal criador do Cruzeiro.",
-  "fact": "Marcou em três jogos seguidos do Brasileirão em setembro de 2026.",
+  "fact": "Marcou em três jogos seguidos do Brasileirão.",
   "starter": true,
   "kind": "player"
  },
@@ -1844,7 +1846,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 78,
   "highlight": "Centroavante e artilheiro do Cruzeiro.",
-  "fact": "Fez o gol da vitória por 1 a 0 no clássico contra o Atlético, em 29/10/2026.",
+  "fact": "Fez o gol da vitória por 1 a 0 no clássico contra o Atlético.",
   "starter": true,
   "kind": "player"
  },
@@ -1872,7 +1874,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 69,
   "highlight": "Zagueiro que reveza com Fabrício Bruno.",
-  "fact": "Marcou na vitória por 4 a 2 sobre o Grêmio, em 18/10/2026.",
+  "fact": "Marcou na vitória por 4 a 2 sobre o Grêmio.",
   "starter": false,
   "kind": "player"
  },
@@ -1886,7 +1888,7 @@ export const SA_ELENCO = [
   "nat": "Argentina",
   "ovr": 69,
   "highlight": "Lateral-esquerdo argentino, opção ao titular.",
-  "fact": "Titular contra o Bahia, em 5/11/2026, com Villalba suspenso.",
+  "fact": "Titular contra o Bahia, com Villalba suspenso.",
   "starter": false,
   "kind": "player"
  },
@@ -1900,7 +1902,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 70,
   "highlight": "Meia que voltou ao Brasil depois do Sassuolo.",
-  "fact": "Marcou contra o Bragantino, em 12/10/2026.",
+  "fact": "Marcou contra o Bragantino.",
   "starter": false,
   "kind": "player"
  },
@@ -1913,8 +1915,8 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Ídolo do clube e técnico do Grêmio em 2026.",
-  "fact": "Dirigiu o Grêmio na 34ª rodada do Brasileirão 2026, contra o Flamengo, no Maracanã.",
+  "highlight": "Ídolo do clube e técnico do Grêmio.",
+  "fact": "Dirigiu o Grêmio na 34ª rodada do Brasileirão, contra o Flamengo, no Maracanã.",
   "starter": false,
   "kind": "coach"
  },
@@ -1927,8 +1929,8 @@ export const SA_ELENCO = [
   "shirt": 1,
   "nat": "Brasil",
   "ovr": 78,
-  "highlight": "Goleiro titular, convocado para a Copa do Mundo de 2026.",
-  "fact": "Titular em 7 dos 8 jogos do Grêmio no Brasileirão entre setembro e novembro de 2026.",
+  "highlight": "Goleiro titular, convocado para a Copa do Mundo.",
+  "fact": "Titular em 7 dos 8 jogos do Grêmio no Brasileirão entre setembro e novembro.",
   "starter": true,
   "kind": "player"
  },
@@ -1942,7 +1944,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 73,
   "highlight": "Zagueiro formado na base gremista.",
-  "fact": "Cria da base, chegou a 100 jogos pelo Grêmio em 2026.",
+  "fact": "Cria da base, chegou a 100 jogos pelo Grêmio.",
   "starter": true,
   "kind": "player"
  },
@@ -1955,8 +1957,8 @@ export const SA_ELENCO = [
   "shirt": 82,
   "nat": "Brasil",
   "ovr": 72,
-  "highlight": "Zagueiro contratado no meio de 2026.",
-  "fact": "Apresentado em julho de 2026; titular em 6 dos 8 jogos recentes do Grêmio no Brasileirão.",
+  "highlight": "Zagueiro contratado no meio da temporada.",
+  "fact": "Apresentado em julho; titular em 6 dos 8 jogos recentes do Grêmio no Brasileirão.",
   "starter": true,
   "kind": "player"
  },
@@ -1970,7 +1972,7 @@ export const SA_ELENCO = [
   "nat": "Argentina",
   "ovr": 74,
   "highlight": "Zagueiro argentino e capitão do Grêmio.",
-  "fact": "Completou 10 anos de Grêmio em julho de 2026.",
+  "fact": "Completou 10 anos de Grêmio.",
   "starter": true,
   "kind": "player"
  },
@@ -1984,7 +1986,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 72,
   "highlight": "Lateral-esquerdo e vice-capitão.",
-  "fact": "Voltou de lesão em 2026 e reassumiu a titularidade no Brasileirão.",
+  "fact": "Voltou de lesão e reassumiu a titularidade no Brasileirão.",
   "starter": true,
   "kind": "player"
  },
@@ -2012,7 +2014,7 @@ export const SA_ELENCO = [
   "nat": "Paraguai",
   "ovr": 76,
   "highlight": "Volante paraguaio e vice-capitão.",
-  "fact": "Titular nos 8 jogos do Grêmio no Brasileirão entre setembro e novembro de 2026.",
+  "fact": "Titular nos 8 jogos do Grêmio no Brasileirão entre setembro e novembro.",
   "starter": true,
   "kind": "player"
  },
@@ -2040,7 +2042,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 77,
   "highlight": "Centroavante e artilheiro do Grêmio.",
-  "fact": "Eleito o melhor jogador do Brasileirão em fevereiro de 2026; fez hat-trick contra o Botafogo.",
+  "fact": "Eleito o melhor jogador do Brasileirão em fevereiro; fez hat-trick contra o Botafogo.",
   "starter": true,
   "kind": "player"
  },
@@ -2054,7 +2056,7 @@ export const SA_ELENCO = [
   "nat": "Gana",
   "ovr": 74,
   "highlight": "Atacante ganês de velocidade pelos lados.",
-  "fact": "Fez o gol do Grêmio na derrota por 3 a 1 para o Flamengo, em 04/11/2026.",
+  "fact": "Fez o gol do Grêmio na derrota por 3 a 1 para o Flamengo.",
   "starter": true,
   "kind": "player"
  },
@@ -2068,7 +2070,7 @@ export const SA_ELENCO = [
   "nat": "Argentina",
   "ovr": 75,
   "highlight": "Ponta argentino, ex-Boca Juniors.",
-  "fact": "Homenageado pelos 100 jogos com a camisa do Grêmio em abril de 2026.",
+  "fact": "Homenageado pelos 100 jogos com a camisa do Grêmio.",
   "starter": true,
   "kind": "player"
  },
@@ -2123,8 +2125,8 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Técnico contratado para a reta final de 2026.",
-  "fact": "Assumiu o Inter em 23/09/2026 com contrato até o fim da temporada.",
+  "highlight": "Técnico contratado para a reta final da temporada.",
+  "fact": "Assumiu o Inter em setembro, com contrato até o fim da temporada.",
   "starter": false,
   "kind": "coach"
  },
@@ -2152,7 +2154,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 73,
   "highlight": "Volante de origem, usado como zagueiro.",
-  "fact": "Titular nos 8 jogos do Inter no Brasileirão entre setembro e novembro de 2026.",
+  "fact": "Titular nos 8 jogos do Inter no Brasileirão entre setembro e novembro.",
   "starter": true,
   "kind": "player"
  },
@@ -2250,7 +2252,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 78,
   "highlight": "Capitão e camisa 10 do Inter.",
-  "fact": "Renovou contrato com o Inter no início de 2026.",
+  "fact": "Renovou contrato com o Inter no início da temporada.",
   "starter": true,
   "kind": "player"
  },
@@ -2333,8 +2335,8 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Portugal",
   "ovr": 70,
-  "highlight": "Técnico português do Vasco em 2026.",
-  "fact": "Comandou o Vasco nas semifinais da Sul-Americana e da Copa do Brasil em 2026.",
+  "highlight": "Técnico português do Vasco.",
+  "fact": "Comandou o Vasco nas semifinais da Sul-Americana e da Copa do Brasil.",
   "starter": false,
   "kind": "coach"
  },
@@ -2348,7 +2350,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 76,
   "highlight": "Goleiro titular e referência do Vasco.",
-  "fact": "Titular nos 8 jogos do Vasco no Brasileirão entre setembro e novembro de 2026.",
+  "fact": "Titular nos 8 jogos do Vasco no Brasileirão entre setembro e novembro.",
   "starter": true,
   "kind": "player"
  },
@@ -2362,7 +2364,7 @@ export const SA_ELENCO = [
   "nat": "Uruguai",
   "ovr": 72,
   "highlight": "Lateral-direito uruguaio.",
-  "fact": "Em 2026 igualou as participações em gols das três temporadas anteriores somadas (NetVasco).",
+  "fact": "Na temporada, igualou as participações em gols das três anteriores somadas (NetVasco).",
   "starter": true,
   "kind": "player"
  },
@@ -2557,8 +2559,8 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Ídolo tricolor, efetivado como técnico em 2026.",
-  "fact": "Efetivado em 22/08/2026, com contrato até o fim da temporada.",
+  "highlight": "Ídolo tricolor, efetivado como técnico.",
+  "fact": "Efetivado em agosto, com contrato até o fim da temporada.",
   "starter": false,
   "kind": "coach"
  },
@@ -2572,7 +2574,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 76,
   "highlight": "Goleiro veterano, titular em todos os jogos.",
-  "fact": "Único titular nos 16 jogos de Marcão até novembro de 2026, aos 46 anos.",
+  "fact": "Único titular nos 16 jogos de Marcão até novembro, aos 46 anos.",
   "starter": true,
   "kind": "player"
  },
@@ -2586,7 +2588,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 72,
   "highlight": "Lateral-direito titular.",
-  "fact": "Titular em 11 dos 16 jogos de Marcão, segundo o ge (05/11/2026).",
+  "fact": "Titular em 11 dos 16 jogos de Marcão, segundo o ge.",
   "starter": true,
   "kind": "player"
  },
@@ -2600,7 +2602,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 79,
   "highlight": "Capitão e zagueiro histórico da seleção.",
-  "fact": "Capitão do Fluminense em 2026.",
+  "fact": "Capitão do Fluminense.",
   "starter": true,
   "kind": "player"
  },
@@ -2614,7 +2616,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 72,
   "highlight": "Zagueiro titular nas rodadas de outubro.",
-  "fact": "Titular em 4 dos 8 jogos recentes; suspenso contra o Vitória em 06/11/2026.",
+  "fact": "Titular em 4 dos 8 jogos recentes; suspenso contra o Vitória.",
   "starter": true,
   "kind": "player"
  },
@@ -2628,7 +2630,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 72,
   "highlight": "Lateral-esquerdo experiente.",
-  "fact": "Titular em 10 dos 16 jogos de Marcão, segundo o ge (05/11/2026).",
+  "fact": "Titular em 10 dos 16 jogos de Marcão, segundo o ge.",
   "starter": true,
   "kind": "player"
  },
@@ -2642,7 +2644,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 74,
   "highlight": "Volante de chegada ao ataque.",
-  "fact": "Titular em 11 dos 16 jogos de Marcão, segundo o ge (05/11/2026).",
+  "fact": "Titular em 11 dos 16 jogos de Marcão, segundo o ge.",
   "starter": true,
   "kind": "player"
  },
@@ -2670,7 +2672,7 @@ export const SA_ELENCO = [
   "nat": "Argentina",
   "ovr": 77,
   "highlight": "Meia argentino criativo.",
-  "fact": "Titular contra o Vitória em 06/11/2026; atuou em 15 dos 16 jogos de Marcão.",
+  "fact": "Titular contra o Vitória; atuou em 15 dos 16 jogos de Marcão.",
   "starter": true,
   "kind": "player"
  },
@@ -2684,7 +2686,7 @@ export const SA_ELENCO = [
   "nat": "Uruguai",
   "ovr": 75,
   "highlight": "Atacante uruguaio, intenso pelos lados.",
-  "fact": "Marcou na vitória por 3 a 0 sobre o Vitória, em 06/11/2026.",
+  "fact": "Marcou na vitória por 3 a 0 sobre o Vitória.",
   "starter": true,
   "kind": "player"
  },
@@ -2698,7 +2700,7 @@ export const SA_ELENCO = [
   "nat": "Venezuela",
   "ovr": 75,
   "highlight": "Ponta venezuelano habilidoso.",
-  "fact": "Abriu o placar na vitória por 3 a 0 sobre o Vitória, em 06/11/2026.",
+  "fact": "Abriu o placar na vitória por 3 a 0 sobre o Vitória.",
   "starter": true,
   "kind": "player"
  },
@@ -2711,8 +2713,8 @@ export const SA_ELENCO = [
   "shirt": 7,
   "nat": "Brasil",
   "ovr": 79,
-  "highlight": "Atacante de força, reforço do Flu em 2026.",
-  "fact": "Apresentado em 16/05/2026; titular em 13 dos 16 jogos de Marcão.",
+  "highlight": "Atacante de força, reforço do Flu na temporada.",
+  "fact": "Apresentado em maio; titular em 13 dos 16 jogos de Marcão.",
   "starter": true,
   "kind": "player"
  },
@@ -2726,7 +2728,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 72,
   "highlight": "Meia camisa 10, referência técnica.",
-  "fact": "Jogou os 16 jogos de Marcão, 12 como titular (ge, 05/11/2026).",
+  "fact": "Jogou os 16 jogos de Marcão, 12 como titular (ge).",
   "starter": false,
   "kind": "player"
  },
@@ -2781,7 +2783,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Técnico do Bahia, briga por vaga na Libertadores 2027 no Brasileirão 2026.",
+  "highlight": "Técnico do Bahia na briga por vaga na Libertadores pelo Brasileirão.",
   "fact": "Ídolo do São Paulo como goleiro, é o goleiro com mais gols na história do futebol.",
   "starter": true,
   "kind": "coach"
@@ -2795,7 +2797,7 @@ export const SA_ELENCO = [
   "shirt": 1,
   "nat": "Brasil",
   "ovr": 74,
-  "highlight": "Goleiro titular do Bahia no Brasileirão 2026, com 8 jogos sem sofrer gols.",
+  "highlight": "Goleiro titular do Bahia no Brasileirão, com 8 jogos sem sofrer gols.",
   "fact": "Veste a camisa 1 do Esquadrão.",
   "starter": true,
   "kind": "player"
@@ -2823,7 +2825,7 @@ export const SA_ELENCO = [
   "shirt": 33,
   "nat": "Brasil",
   "ovr": 74,
-  "highlight": "Um dos jogadores com mais minutos do Bahia no Brasileirão 2026.",
+  "highlight": "Um dos jogadores com mais minutos do Bahia no Brasileirão.",
   "fact": "Zagueiro experiente, peça fixa da defesa de Rogério Ceni.",
   "starter": true,
   "kind": "player"
@@ -2851,7 +2853,7 @@ export const SA_ELENCO = [
   "shirt": 46,
   "nat": "Brasil",
   "ovr": 78,
-  "highlight": "Artilheiro do Bahia no Brasileirão 2026, com 11 gols como lateral-esquerdo.",
+  "highlight": "Artilheiro do Bahia no Brasileirão, com 11 gols como lateral-esquerdo.",
   "fact": "Lateral de chegada forte ao ataque e cobranças de bola parada.",
   "starter": true,
   "kind": "player"
@@ -2865,7 +2867,7 @@ export const SA_ELENCO = [
   "shirt": 5,
   "nat": "Uruguai",
   "ovr": 75,
-  "highlight": "Jogador de linha com mais minutos do Bahia no Brasileirão 2026.",
+  "highlight": "Jogador de linha com mais minutos do Bahia no Brasileirão.",
   "fact": "Volante uruguaio que já usou a braçadeira de capitão do Bahia.",
   "starter": true,
   "kind": "player"
@@ -2879,7 +2881,7 @@ export const SA_ELENCO = [
   "shirt": 6,
   "nat": "Brasil",
   "ovr": 75,
-  "highlight": "Volante titular, com 4 gols e 4 assistências no Brasileirão 2026.",
+  "highlight": "Volante titular, com 4 gols e 4 assistências no Brasileirão.",
   "fact": "Revelado pelo Flamengo, passou pelo futebol francês antes do Bahia.",
   "starter": true,
   "kind": "player"
@@ -2893,7 +2895,7 @@ export const SA_ELENCO = [
   "shirt": 11,
   "nat": "Brasil",
   "ovr": 75,
-  "highlight": "Líder de assistências do Bahia no Brasileirão 2026, com 5 passes para gol.",
+  "highlight": "Líder de assistências do Bahia no Brasileirão, com 5 passes para gol.",
   "fact": "Meia revelado pelo São Paulo.",
   "starter": true,
   "kind": "player"
@@ -2907,7 +2909,7 @@ export const SA_ELENCO = [
   "shirt": 16,
   "nat": "Brasil",
   "ovr": 76,
-  "highlight": "Jogador com mais partidas do Bahia no Brasileirão 2026 (33).",
+  "highlight": "Jogador com mais partidas do Bahia no Brasileirão (33).",
   "fact": "Atacante veloz que joga aberto pelos lados.",
   "starter": true,
   "kind": "player"
@@ -2921,7 +2923,7 @@ export const SA_ELENCO = [
   "shirt": 99,
   "nat": "Uruguai",
   "ovr": 75,
-  "highlight": "Titular no ataque nas últimas rodadas do Brasileirão 2026.",
+  "highlight": "Titular no ataque nas últimas rodadas do Brasileirão.",
   "fact": "Atacante uruguaio conhecido como Kike.",
   "starter": true,
   "kind": "player"
@@ -2964,7 +2966,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 69,
   "highlight": "Meio-campista que entrou como titular contra o Cruzeiro na 34ª rodada.",
-  "fact": "Soma 26 jogos e 4 gols no Brasileirão 2026.",
+  "fact": "Soma 26 jogos e 4 gols no Brasileirão.",
   "starter": false,
   "kind": "player"
  },
@@ -2977,7 +2979,7 @@ export const SA_ELENCO = [
   "shirt": 12,
   "nat": "Brasil",
   "ovr": 69,
-  "highlight": "Centroavante experiente, com 24 jogos no Brasileirão 2026.",
+  "highlight": "Centroavante experiente, com 24 jogos no Brasileirão.",
   "fact": "Teve passagem marcante pela Real Sociedad, da Espanha.",
   "starter": false,
   "kind": "player"
@@ -2991,7 +2993,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "",
   "ovr": 67,
-  "highlight": "Lateral-direito com 17 jogos pelo Bahia no Brasileirão 2026.",
+  "highlight": "Lateral-direito com 17 jogos pelo Bahia no Brasileirão.",
   "fact": "Disputa a lateral direita com Marcos Victor.",
   "starter": false,
   "kind": "player"
@@ -3005,7 +3007,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Técnico do Red Bull Bragantino, renovou contrato até dezembro de 2026.",
+  "highlight": "Técnico do Red Bull Bragantino, com contrato renovado até o fim da temporada.",
   "fact": "Chegou ao Massa Bruta em outubro de 2025 para a reta final do Brasileirão.",
   "starter": true,
   "kind": "coach"
@@ -3020,7 +3022,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 73,
   "highlight": "Goleiro titular, voltou de suspensão na vitória sobre o Santos (34ª rodada).",
-  "fact": "Goleiro artilheiro: tem 2 gols no Brasileirão 2026.",
+  "fact": "Goleiro artilheiro: tem 2 gols no Brasileirão.",
   "starter": true,
   "kind": "player"
  },
@@ -3034,7 +3036,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 70,
   "highlight": "Lateral-direito titular nas rodadas 32, 33 e 34 do Brasileirão.",
-  "fact": "Ganhou a lateral direita na reta final do Brasileirão 2026.",
+  "fact": "Ganhou a lateral direita na reta final do Brasileirão.",
   "starter": true,
   "kind": "player"
  },
@@ -3047,7 +3049,7 @@ export const SA_ELENCO = [
   "shirt": 4,
   "nat": "Brasil",
   "ovr": 72,
-  "highlight": "Zagueiro titular nas últimas rodadas do Brasileirão 2026.",
+  "highlight": "Zagueiro titular nas últimas rodadas do Brasileirão.",
   "fact": "Veste a camisa 4 do Massa Bruta.",
   "starter": true,
   "kind": "player"
@@ -3075,7 +3077,7 @@ export const SA_ELENCO = [
   "shirt": 29,
   "nat": "Brasil",
   "ovr": 74,
-  "highlight": "Segundo jogador com mais minutos do Bragantino no Brasileirão 2026.",
+  "highlight": "Segundo jogador com mais minutos do Bragantino no Brasileirão.",
   "fact": "Lateral-esquerdo com 3 gols e 2 assistências no campeonato.",
   "starter": true,
   "kind": "player"
@@ -3103,7 +3105,7 @@ export const SA_ELENCO = [
   "shirt": 7,
   "nat": "Brasil",
   "ovr": 72,
-  "highlight": "Meio-campista titular, com 25 jogos no Brasileirão 2026.",
+  "highlight": "Meio-campista titular, com 25 jogos no Brasileirão.",
   "fact": "Revelado pelo Bahia, é irmão do meia Ramires (ex-Chelsea).",
   "starter": true,
   "kind": "player"
@@ -3117,7 +3119,7 @@ export const SA_ELENCO = [
   "shirt": 21,
   "nat": "Brasil",
   "ovr": 75,
-  "highlight": "Artilheiro do Bragantino no Brasileirão 2026 (7 gols) e líder em minutos.",
+  "highlight": "Artilheiro do Bragantino no Brasileirão (7 gols) e líder em minutos.",
   "fact": "Jogou 32 das 34 rodadas do campeonato.",
   "starter": true,
   "kind": "player"
@@ -3132,7 +3134,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 70,
   "highlight": "Fez o gol da virada sobre o Santos (2 a 1), na 34ª rodada.",
-  "fact": "Tem 3 gols e 3 assistências no Brasileirão 2026.",
+  "fact": "Tem 3 gols e 3 assistências no Brasileirão.",
   "starter": true,
   "kind": "player"
  },
@@ -3145,7 +3147,7 @@ export const SA_ELENCO = [
   "shirt": 11,
   "nat": "Brasil",
   "ovr": 71,
-  "highlight": "Atacante titular nas últimas rodadas, com 3 gols no Brasileirão 2026.",
+  "highlight": "Atacante titular nas últimas rodadas, com 3 gols no Brasileirão.",
   "fact": "Veste a camisa 11 do Massa Bruta.",
   "starter": true,
   "kind": "player"
@@ -3173,7 +3175,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Terceiro em minutos no Bragantino em 2026; voltou após dores no púbis.",
+  "highlight": "Terceiro em minutos no Bragantino na temporada; voltou após dores no púbis.",
   "fact": "Usou a braçadeira de capitão contra o Santos, na 34ª rodada.",
   "starter": false,
   "kind": "player"
@@ -3187,8 +3189,8 @@ export const SA_ELENCO = [
   "shirt": 9,
   "nat": "Paraguai",
   "ovr": 70,
-  "highlight": "Vice-artilheiro do Bragantino no Brasileirão 2026, com 6 gols.",
-  "fact": "Disputou a Copa do Mundo de 2026 pela seleção do Paraguai.",
+  "highlight": "Vice-artilheiro do Bragantino no Brasileirão, com 6 gols.",
+  "fact": "Disputou a Copa do Mundo pela seleção do Paraguai.",
   "starter": false,
   "kind": "player"
  },
@@ -3201,7 +3203,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Colômbia",
   "ovr": 68,
-  "highlight": "Líder de assistências do Bragantino no Brasileirão 2026, com 5.",
+  "highlight": "Líder de assistências do Bragantino no Brasileirão, com 5.",
   "fact": "Atacante colombiano do elenco do Massa Bruta.",
   "starter": false,
   "kind": "player"
@@ -3215,7 +3217,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "",
   "ovr": 67,
-  "highlight": "Somou 29 jogos e 2 gols pelo Bragantino no Brasileirão 2026.",
+  "highlight": "Somou 29 jogos e 2 gols pelo Bragantino no Brasileirão.",
   "fact": "Opção frequente de Mancini vinda do banco.",
   "starter": false,
   "kind": "player"
@@ -3229,7 +3231,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Técnico do Mirassol na luta contra o rebaixamento no Brasileirão 2026.",
+  "highlight": "Técnico do Mirassol na luta contra o rebaixamento no Brasileirão.",
   "fact": "Comandou o Mirassol na primeira participação do clube na Série A, em 2025.",
   "starter": true,
   "kind": "coach"
@@ -3243,7 +3245,7 @@ export const SA_ELENCO = [
   "shirt": 22,
   "nat": "Brasil",
   "ovr": 71,
-  "highlight": "Goleiro titular, com 96 defesas em 30 jogos do Brasileirão 2026.",
+  "highlight": "Goleiro titular, com 96 defesas em 30 jogos do Brasileirão.",
   "fact": "Ex-goleiro do Corinthians, foi campeão brasileiro pelo clube paulista.",
   "starter": true,
   "kind": "player"
@@ -3257,8 +3259,8 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 69,
-  "highlight": "Lateral-direito titular, segundo artilheiro do Mirassol em 2026 (4 gols).",
-  "fact": "Disputou 31 das 34 rodadas do Brasileirão 2026.",
+  "highlight": "Lateral-direito titular, segundo artilheiro do Mirassol na temporada (4 gols).",
+  "fact": "Disputou 31 das 34 rodadas do Brasileirão.",
   "starter": true,
   "kind": "player"
  },
@@ -3271,7 +3273,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Jogador com mais minutos do Mirassol no Brasileirão 2026.",
+  "highlight": "Jogador com mais minutos do Mirassol no Brasileirão.",
   "fact": "Esteve em 32 das 34 rodadas, com 2 gols marcados.",
   "starter": true,
   "kind": "player"
@@ -3285,8 +3287,8 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 68,
-  "highlight": "Zagueiro titular, com 29 jogos no Brasileirão 2026.",
-  "fact": "Contratado junto ao Ceará no início de 2026.",
+  "highlight": "Zagueiro titular, com 29 jogos no Brasileirão.",
+  "fact": "Contratado junto ao Ceará no início da temporada.",
   "starter": true,
   "kind": "player"
  },
@@ -3313,7 +3315,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 68,
-  "highlight": "Volante titular nas últimas rodadas do Brasileirão 2026.",
+  "highlight": "Volante titular nas últimas rodadas do Brasileirão.",
   "fact": "Soma 22 jogos pelo Mirassol no campeonato.",
   "starter": true,
   "kind": "player"
@@ -3327,8 +3329,8 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 67,
-  "highlight": "Volante titular nas rodadas 32 e 34 do Brasileirão 2026.",
-  "fact": "Tem 25 jogos e 1 gol pelo Mirassol na Série A 2026.",
+  "highlight": "Volante titular nas rodadas 32 e 34 do Brasileirão.",
+  "fact": "Tem 25 jogos e 1 gol pelo Mirassol na Série A.",
   "starter": true,
   "kind": "player"
  },
@@ -3341,7 +3343,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 71,
-  "highlight": "Artilheiro do Mirassol no Brasileirão 2026, com 7 gols.",
+  "highlight": "Artilheiro do Mirassol no Brasileirão, com 7 gols.",
   "fact": "É genro do tetracampeão mundial Bebeto.",
   "starter": true,
   "kind": "player"
@@ -3356,7 +3358,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 68,
   "highlight": "Volta ao time titular para enfrentar o Atlético-MG, na 35ª rodada.",
-  "fact": "Tem 3 gols em 23 jogos no Brasileirão 2026.",
+  "fact": "Tem 3 gols em 23 jogos no Brasileirão.",
   "starter": true,
   "kind": "player"
  },
@@ -3370,7 +3372,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 68,
   "highlight": "Titular no ataque na vitória sobre a Chapecoense, na 34ª rodada.",
-  "fact": "Tem 3 gols no Brasileirão 2026.",
+  "fact": "Tem 3 gols no Brasileirão.",
   "starter": true,
   "kind": "player"
  },
@@ -3383,8 +3385,8 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 69,
-  "highlight": "Atacante titular, sexto em minutos no elenco do Mirassol em 2026.",
-  "fact": "Disputou 30 jogos do Brasileirão 2026.",
+  "highlight": "Atacante titular, sexto em minutos no elenco do Mirassol.",
+  "fact": "Disputou 30 jogos do Brasileirão.",
   "starter": true,
   "kind": "player"
  },
@@ -3398,7 +3400,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 66,
   "highlight": "Seu chute de fora provocou o gol contra no 2 a 1 sobre a Chapecoense.",
-  "fact": "Meia com 25 jogos no Brasileirão 2026.",
+  "fact": "Meia com 25 jogos no Brasileirão.",
   "starter": false,
   "kind": "player"
  },
@@ -3412,7 +3414,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 65,
   "highlight": "Foi titular na vitória sobre a Chapecoense e disputa vaga na zaga.",
-  "fact": "Tem 1 gol em 13 jogos no Brasileirão 2026.",
+  "fact": "Tem 1 gol em 13 jogos no Brasileirão.",
   "starter": false,
   "kind": "player"
  },
@@ -3425,7 +3427,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 66,
-  "highlight": "Tem 3 gols no Brasileirão 2026; cumpre suspensão reduzida pelo STJD.",
+  "highlight": "Tem 3 gols no Brasileirão; cumpre suspensão reduzida pelo STJD.",
   "fact": "Foi expulso contra o Corinthians, na 33ª rodada.",
   "starter": false,
   "kind": "player"
@@ -3453,7 +3455,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Anunciado em 10/11/2026 para a reta final da Série A, com contrato até 2027.",
+  "highlight": "Anunciado para a reta final da Série A, com contrato até 2027.",
   "fact": "Chegou da Chapecoense para o lugar de Jair Ventura, demitido em 2 de novembro.",
   "starter": true,
   "kind": "coach"
@@ -3467,7 +3469,7 @@ export const SA_ELENCO = [
   "shirt": 1,
   "nat": "Brasil",
   "ovr": 72,
-  "highlight": "Goleiro com mais minutos do Vitória no Brasileirão 2026 (113 defesas).",
+  "highlight": "Goleiro com mais minutos do Vitória no Brasileirão (113 defesas).",
   "fact": "Vice-capitão do elenco rubro-negro.",
   "starter": true,
   "kind": "player"
@@ -3482,7 +3484,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 66,
   "highlight": "Lateral-direito titular contra o Fluminense, na 34ª rodada.",
-  "fact": "Tem 3 assistências em 13 jogos no Brasileirão 2026.",
+  "fact": "Tem 3 assistências em 13 jogos no Brasileirão.",
   "starter": true,
   "kind": "player"
  },
@@ -3495,7 +3497,7 @@ export const SA_ELENCO = [
   "shirt": 25,
   "nat": "Brasil",
   "ovr": 69,
-  "highlight": "Zagueiro titular, com 25 jogos e 1 gol no Brasileirão 2026.",
+  "highlight": "Zagueiro titular, com 25 jogos e 1 gol no Brasileirão.",
   "fact": "Defende o Vitória por empréstimo do Corinthians.",
   "starter": true,
   "kind": "player"
@@ -3509,7 +3511,7 @@ export const SA_ELENCO = [
   "shirt": 36,
   "nat": "Brasil",
   "ovr": 68,
-  "highlight": "Titular da defesa, com 25 jogos e 2 assistências no Brasileirão 2026.",
+  "highlight": "Titular da defesa, com 25 jogos e 2 assistências no Brasileirão.",
   "fact": "Emprestado pelo Red Bull Bragantino, não pode enfrentar o clube dono do passe.",
   "starter": true,
   "kind": "player"
@@ -3537,7 +3539,7 @@ export const SA_ELENCO = [
   "shirt": 95,
   "nat": "Brasil",
   "ovr": 68,
-  "highlight": "Terceiro jogador com mais minutos do Vitória no Brasileirão 2026.",
+  "highlight": "Terceiro jogador com mais minutos do Vitória no Brasileirão.",
   "fact": "Disputou 29 das 34 rodadas da Série A.",
   "starter": true,
   "kind": "player"
@@ -3551,7 +3553,7 @@ export const SA_ELENCO = [
   "shirt": 6,
   "nat": "Argentina",
   "ovr": 69,
-  "highlight": "Volante argentino titular, com 28 jogos no Brasileirão 2026.",
+  "highlight": "Volante argentino titular, com 28 jogos no Brasileirão.",
   "fact": "Usa a camisa 6 do Leão da Barra.",
   "starter": true,
   "kind": "player"
@@ -3565,7 +3567,7 @@ export const SA_ELENCO = [
   "shirt": 44,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Capitão do Vitória, com 2 gols e 3 assistências no Brasileirão 2026.",
+  "highlight": "Capitão do Vitória, com 2 gols e 3 assistências no Brasileirão.",
   "fact": "Usa a braçadeira de capitão do elenco rubro-negro.",
   "starter": true,
   "kind": "player"
@@ -3579,7 +3581,7 @@ export const SA_ELENCO = [
   "shirt": 33,
   "nat": "Brasil",
   "ovr": 71,
-  "highlight": "Líder de assistências do Vitória em 2026 (6), com 5 gols em 32 jogos.",
+  "highlight": "Líder de assistências do Vitória na temporada (6), com 5 gols em 32 jogos.",
   "fact": "Marcou na goleada sobre a Chapecoense, no Barradão.",
   "starter": true,
   "kind": "player"
@@ -3593,7 +3595,7 @@ export const SA_ELENCO = [
   "shirt": 10,
   "nat": "Brasil",
   "ovr": 71,
-  "highlight": "Camisa 10, com 5 gols e 4 assistências no Brasileirão 2026.",
+  "highlight": "Camisa 10, com 5 gols e 4 assistências no Brasileirão.",
   "fact": "Fez golaço na goleada sobre a Chapecoense, em outubro.",
   "starter": true,
   "kind": "player"
@@ -3607,7 +3609,7 @@ export const SA_ELENCO = [
   "shirt": 91,
   "nat": "Brasil",
   "ovr": 72,
-  "highlight": "Artilheiro do Vitória no Brasileirão 2026, com 10 gols.",
+  "highlight": "Artilheiro do Vitória no Brasileirão, com 10 gols.",
   "fact": "Ultrapassou Renato Kayzer na artilharia do clube na temporada.",
   "starter": true,
   "kind": "player"
@@ -3622,7 +3624,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 66,
   "highlight": "Em transição física, deve reforçar o time contra o Bragantino.",
-  "fact": "Emprestado pelo Internacional; tem 2 gols no Brasileirão 2026.",
+  "fact": "Emprestado pelo Internacional; tem 2 gols no Brasileirão.",
   "starter": false,
   "kind": "player"
  },
@@ -3635,7 +3637,7 @@ export const SA_ELENCO = [
   "shirt": 79,
   "nat": "Brasil",
   "ovr": 68,
-  "highlight": "Centroavante com 5 gols no Brasileirão 2026.",
+  "highlight": "Centroavante com 5 gols no Brasileirão.",
   "fact": "Disputa a vaga de referência no ataque com Renê.",
   "starter": false,
   "kind": "player"
@@ -3649,7 +3651,7 @@ export const SA_ELENCO = [
   "shirt": 88,
   "nat": "Brasil",
   "ovr": 65,
-  "highlight": "Volante com 23 jogos e 1 gol no Brasileirão 2026.",
+  "highlight": "Volante com 23 jogos e 1 gol no Brasileirão.",
   "fact": "Defende o Vitória por empréstimo do Maringá.",
   "starter": false,
   "kind": "player"
@@ -3663,7 +3665,7 @@ export const SA_ELENCO = [
   "shirt": 12,
   "nat": "Argentina",
   "ovr": 66,
-  "highlight": "Atacante com 27 jogos e 2 gols no Brasileirão 2026.",
+  "highlight": "Atacante com 27 jogos e 2 gols no Brasileirão.",
   "fact": "Argentino, é opção constante para os lados do ataque.",
   "starter": false,
   "kind": "player"
@@ -3677,7 +3679,7 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Interino desde a demissão de Fernando Seabra, em 27/10/2026.",
+  "highlight": "Interino desde a demissão de Fernando Seabra, em outubro.",
   "fact": "Auxiliar da comissão permanente, já comandou o Coxa interinamente em 2023 e 2024.",
   "starter": false,
   "kind": "coach"
@@ -3691,7 +3693,7 @@ export const SA_ELENCO = [
   "shirt": 1,
   "nat": "Brasil",
   "ovr": 80,
-  "highlight": "Escalado como titular da seleção brasileira no amistoso contra o Japão (14/11/2026).",
+  "highlight": "Titular da seleção brasileira no amistoso contra o Japão.",
   "fact": "Cria da base, chegou ao Coritiba aos 9 anos.",
   "starter": true,
   "kind": "player"
@@ -3733,7 +3735,7 @@ export const SA_ELENCO = [
   "shirt": 55,
   "nat": "Brasil",
   "ovr": 73,
-  "highlight": "Zagueiro titular; saiu lesionado no joelho contra o Inter em 03/11/2026.",
+  "highlight": "Zagueiro titular; saiu lesionado no joelho contra o Inter.",
   "fact": "Pode atuar como zagueiro ou volante.",
   "starter": true,
   "kind": "player"
@@ -3747,7 +3749,7 @@ export const SA_ELENCO = [
   "shirt": 26,
   "nat": "Brasil",
   "ovr": 71,
-  "highlight": "Lateral-esquerdo titular do Coxa na Série A 2026.",
+  "highlight": "Lateral-esquerdo titular do Coxa na Série A.",
   "fact": "Está entre os oito pendurados do Coritiba para a reta final.",
   "starter": true,
   "kind": "player"
@@ -3817,7 +3819,7 @@ export const SA_ELENCO = [
   "shirt": 32,
   "nat": "Brasil",
   "ovr": 75,
-  "highlight": "Artilheiro do Coxa; marcou na vitória sobre o Vitória em 31/10/2026.",
+  "highlight": "Artilheiro do Coxa; marcou na vitória sobre o Vitória.",
   "fact": "Atacante revelado pelo Grêmio, usa a camisa 32.",
   "starter": true,
   "kind": "player"
@@ -3860,7 +3862,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 66,
   "highlight": "Deve ser titular contra o Santos, com Morisco na seleção.",
-  "fact": "Foi titular no início de 2026, enquanto Morisco se recuperava de cirurgia no ombro.",
+  "fact": "Foi titular no início da temporada, enquanto Morisco se recuperava de cirurgia no ombro.",
   "starter": false,
   "kind": "player"
  },
@@ -3902,7 +3904,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 72,
   "highlight": "Titular desde setembro, quando substituiu Santos.",
-  "fact": "Defendeu pênalti de Everaldo contra o Bahia em 2026.",
+  "fact": "Defendeu pênalti de Everaldo contra o Bahia.",
   "starter": true,
   "kind": "player"
  },
@@ -3985,7 +3987,7 @@ export const SA_ELENCO = [
   "shirt": 14,
   "nat": "Brasil",
   "ovr": 76,
-  "highlight": "Capitão do Furacão, encaminhou renovação para 2027 (ge, 12/11/2026).",
+  "highlight": "Capitão do Furacão, encaminhou renovação para 2027 (ge).",
   "fact": "Disputou 245 jogos na Bundesliga por Hoffenheim, Bayern e Wolfsburg.",
   "starter": true,
   "kind": "player"
@@ -4027,7 +4029,7 @@ export const SA_ELENCO = [
   "shirt": 9,
   "nat": "Colômbia",
   "ovr": 80,
-  "highlight": "Artilheiro do Brasileirão 2026 até a 34ª rodada.",
+  "highlight": "Artilheiro do Brasileirão até a 34ª rodada.",
   "fact": "Suspenso por dois jogos (Flamengo e Remo) por pisão em Cuiabano.",
   "starter": true,
   "kind": "player"
@@ -4111,8 +4113,8 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Anunciado em 13/11/2026 para a Série B 2027, com contrato até nov/2027.",
-  "fact": "Foi auxiliar de Tite no Flamengo (2024) e no Cruzeiro (2026).",
+  "highlight": "Anunciado para a Série B 2027, com contrato até novembro de 2027.",
+  "fact": "Foi auxiliar de Tite no Flamengo e no Cruzeiro.",
   "starter": false,
   "kind": "coach"
  },
@@ -4195,7 +4197,7 @@ export const SA_ELENCO = [
   "shirt": 10,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Marcou na vitória por 2x1 sobre o Fluminense, em 24/10/2026.",
+  "highlight": "Marcou na vitória por 2 a 1 sobre o Fluminense.",
   "fact": "Camisa 10, titular em sete jogos seguidos do Brasileirão.",
   "starter": true,
   "kind": "player"
@@ -4252,7 +4254,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 65,
   "highlight": "Lateral-direito, titular contra o Mirassol na 34ª rodada.",
-  "fact": "Chegou à Chape em agosto de 2026, vindo do Portimonense.",
+  "fact": "Chegou à Chape em agosto, vindo do Portimonense.",
   "starter": false,
   "kind": "player"
  },
@@ -4279,8 +4281,8 @@ export const SA_ELENCO = [
   "shirt": null,
   "nat": "Brasil",
   "ovr": 70,
-  "highlight": "Assumiu o Remo em setembro de 2026, no lugar de Léo Condé.",
-  "fact": "Antes, havia deixado o Fortaleza em julho de 2026.",
+  "highlight": "Assumiu o Remo em setembro, no lugar de Léo Condé.",
+  "fact": "Antes, havia deixado o Fortaleza em julho.",
   "starter": false,
   "kind": "coach"
  },
@@ -4294,7 +4296,7 @@ export const SA_ELENCO = [
   "nat": "Brasil",
   "ovr": 72,
   "highlight": "Eleito a defesa da rodada no Brasileirão por lance contra o Palmeiras.",
-  "fact": "Renovou contrato com o Remo em 2026.",
+  "fact": "Renovou contrato com o Remo.",
   "starter": true,
   "kind": "player"
  },
@@ -4419,7 +4421,7 @@ export const SA_ELENCO = [
   "shirt": 22,
   "nat": "Brasil",
   "ovr": 68,
-  "highlight": "Entrou no segundo tempo contra o Palmeiras, em 05/11/2026.",
+  "highlight": "Entrou no segundo tempo contra o Palmeiras.",
   "fact": "Pode jogar como ponta ou lateral-direito.",
   "starter": false,
   "kind": "player"

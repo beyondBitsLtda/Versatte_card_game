@@ -2,7 +2,7 @@
 import { COLLECTIONS, COLLECTION_BY_ID, CARD_BY_UID, RARITIES, RARITY_ORDER, PRIZES, SHOP, PACKS, UPCOMING, ALL_CARDS, POSITIONS, CREST_MORAL, PACK_TYPES, PACK_STYLE, COINS, MIN_AGE, FREE_BONUS } from './data.js';
 import { ageOn, dayKeyBR, cpfValido } from './economy-core.js';
 import { openCheckout, realPayments, fillOrders, markAdultDevice } from './pagamento.js';
-import { state, save, progress, ownedCount, freeAvailable, msToNextFree, prizeStatus, claimPrize, packCount, addPacks, totalPacks } from './state.js';
+import { state, save, progress, ownedCount, freeAvailable, msToNextFree, prizeStatus, claimPrize, packCount, packCountFor, addPacks, totalPacks } from './state.js';
 import { cardHTML, slotHTML, rarityTag, gem, abilityText, lazyCards } from './cards.js';
 import { packHTML } from './pack.js';
 import { packOdds } from './gacha.js';
@@ -50,7 +50,7 @@ export function homeView(app) {
         <div class="pack-slide" data-col="${c.id}" style="--glow:${c.theme.glow}">
           <div class="pack-wrap">${packHTML(c.id, c.premiumOnly || !free ? 'premium' : 'free')}</div>
           <div class="pack-meta">
-            <h2>${esc(c.name)}${c.premiumOnly ? ' <span class="po-badge">só premium</span>' : ''}</h2>
+            <h2>${esc(c.name)}${c.premiumOnly ? ` <span class="po-badge">${c.paidOnly ? 'só comprados' : 'só premium'}</span>` : ''}</h2>
             <p>${esc(c.tagline)}</p>
             <div class="mini-prog"><div class="bar"><i style="--to:${pr.pct}"></i></div><b>${pr.have}/${pr.total}</b></div>
           </div>
@@ -143,9 +143,9 @@ export function homeView(app) {
   const freeBtn = node.querySelector('[data-act="free"]');
   const freeHTML = freeBtn.innerHTML, freeDisabled = freeBtn.disabled;
   const syncCta = () => {
-    const po = COLLECTION_BY_ID[current].premiumOnly;
+    const col = COLLECTION_BY_ID[current], po = col.premiumOnly;
     freeBtn.disabled = po || freeDisabled;
-    freeBtn.innerHTML = po ? `${icon.lock} Só premium` : freeHTML;
+    freeBtn.innerHTML = po ? `${icon.lock} ${col.paidOnly ? 'Só pacotes comprados' : 'Só premium'}` : freeHTML;
   };
   syncCta();
   car.querySelectorAll('.pack-slide').forEach(s => s.addEventListener('click', () => {
@@ -602,7 +602,8 @@ export function shopView(app) {
         </tbody>
       </table>
       <ul class="fine-list">
-        <li><b>Diário:</b> ${PACKS.free.cards} cartas; ${Math.round(PACKS.free.dupBias * 100)}% de tendência a repetir cartas que você já tem; ${fmtPct(FREE_BONUS.chance, 0)} de chance de 1 das cartas ser da coleção ${esc(COLLECTION_BY_ID[FREE_BONUS.collection].name)} (que fora isso só sai em pacotes premium ou lendários).</li>
+        <li><b>Diário:</b> ${PACKS.free.cards} cartas; ${Math.round(PACKS.free.dupBias * 100)}% de tendência a repetir cartas que você já tem; ${fmtPct(FREE_BONUS.chance, 0)} de chance de 1 das cartas ser da coleção ${esc(COLLECTION_BY_ID[FREE_BONUS.collection].name)} (que fora isso só sai em pacotes comprados na Loja).</li>
+        <li><b>${esc(COLLECTION_BY_ID[FREE_BONUS.collection].name)}:</b> abre só com pacotes premium comprados com dinheiro; os pacotes ganhos (boas-vindas, troca de moedas e partidas) abrem as outras coleções e são usados primeiro nelas.</li>
         <li><b>Básico:</b> ${PACKS.basico.cards} cartas; só ${Math.round(PACKS.basico.dupBias * 100)}% de tendência a repetir.</li>
         <li><b>Premium:</b> ${PACKS.premium.cards} cartas; ${Math.round(PACKS.premium.newBoost * 100)}% de tendência a trazer cartas que faltam.</li>
         <li><b>Lendário:</b> ${PACKS.lendario.cards} cartas; a 4ª é Muito rara (80%) ou Especial (20%).</li>
@@ -676,17 +677,21 @@ export function openMyPacks(app, collectionId) {
       <p class="muted">Abrir na coleção <b>${esc(col.name)}</b></p>
       <div class="mp-list">
         ${PACK_TYPES.map(t => {
-          const n = packCount(t);
+          const n = packCountFor(t, col), ganhos = packCount(t) - n;
           const blocked = col.premiumOnly && t === 'basico';
+          const sub = blocked ? 'não disponível nesta coleção'
+            : col.paidOnly && ganhos > 0 ? `só os comprados abrem · ${ganhos} ganho${ganhos > 1 ? 's' : ''} não abre${ganhos > 1 ? 'm' : ''}`
+            : PACK_STYLE[t].badge.split('· ')[1];
           return `
           <button class="mp t-${t}" data-open="${t}" ${n > 0 && !blocked ? '' : 'disabled'}>
             <div class="co-pack"><i></i><i></i></div>
-            <div class="co-txt"><b>Pacote ${PACK_STYLE[t].short.toLowerCase()}</b><span>${blocked ? 'não disponível nesta coleção' : PACK_STYLE[t].badge.split('· ')[1]}</span></div>
+            <div class="co-txt"><b>Pacote ${PACK_STYLE[t].short.toLowerCase()}</b><span>${sub}</span></div>
             <span class="mp-n">×${n}</span>
           </button>`;
         }).join('')}
       </div>
-      <button class="btn ghost wide" data-shop>${icon.coin} Trocar moedas por pacotes</button>
+      ${col.paidOnly ? `<p class="fine">A ${esc(col.name)} só abre com pacotes comprados na Loja. Os ganhos (boas-vindas, moedas e partidas) abrem as outras coleções.</p>` : ''}
+      <button class="btn ghost wide" data-shop>${col.paidOnly ? `${icon.bag} Comprar pacotes premium` : `${icon.coin} Trocar moedas por pacotes`}</button>
     </div>`);
   s.node.addEventListener('click', e => {
     const b = e.target.closest('[data-open],[data-shop]'); if (!b) return;

@@ -83,9 +83,14 @@ try {
   ok(p1.cards?.length === 3, `pacote grátis abre 3 cartas (${p1.cards?.map(c => c.uid).join(', ')})`);
   ok((await call('POST', '/pacote/abrir', { colecao: 'clubes', tipo: 'free' }, ta)).erro === 'gratis-usado', 'segundo grátis no mesmo dia → recusado');
   ok((await call('POST', '/pacote/abrir', { colecao: 'juizo-final', tipo: 'basico' }, ta)).erro === 'so-premium', 'básico na coleção só-premium → recusado');
+  ok((await call('POST', '/pacote/abrir', { colecao: 'juizo-final', tipo: 'premium' }, ta)).erro === 'so-comprado', 'DOOMSDAY: pacote premium de boas-vindas (ganho) não abre');
   const p2 = await call('POST', '/pacote/abrir', { colecao: 'jogadores', tipo: 'premium' }, ta);
   ok(p2.cards?.length === 4 && p2.perfil.dados.premiumPacks === 0, 'premium abre 4 cartas e consome o pacote');
   ok((await call('POST', '/pacote/abrir', { colecao: 'jogadores', tipo: 'premium' }, ta)).erro === 'sem-pacote', 'sem pacote premium → recusado');
+  const dbgP = await call('POST', '/debug', { acao: 'premium', n: 1 }, ta);
+  ok(dbgP.perfil?.dados.paid?.premium === 1, 'debug do admin dá pacote que conta como comprado');
+  const jf = await call('POST', '/pacote/abrir', { colecao: 'juizo-final', tipo: 'premium' }, ta);
+  ok(jf.cards?.length === 4 && jf.cards.every(c => c.uid.startsWith('jf')) && jf.perfil.dados.paid.premium === 0 && jf.perfil.dados.premiumPacks === 0, 'DOOMSDAY abre com pacote comprado');
   ok((await call('POST', '/loja/trocar', { tipo: 'lendario' }, ta)).erro === 'sem-moedas', 'trocar sem moedas suficientes → recusado');
   ok((await call('POST', '/loja/trocar', { tipo: 'basico' }, tb)).erro === 'sem-moedas', 'Beto (100 moedas) não troca pacote básico de 120');
   await call('POST', '/debug', { acao: 'moedas', n: 200 }, ta);
@@ -251,7 +256,9 @@ try {
   ip.pagos.set(c1.pedido, { transacao: 'tx-1', slug: 'slug-1', amount: 1990 });
   const wh = await call('POST', '/pagamento/webhook', { order_nsu: c1.pedido, transaction_nsu: 'tx-1', invoice_slug: 'slug-1', amount: 1990, receipt_url: 'https://recibo.infinitepay.io/abc' });
   ok(wh._.ok === true && wh._.status === 'creditado', 'webhook verdadeiro → conferido no payment_check e creditado');
-  ok((await call('GET', '/eu', null, ta)).perfil.dados.premiumPacks === premiumAntes + 6, '+6 pacotes premium na conta (5 + 1 de bônus)');
+  const eu6 = (await call('GET', '/eu', null, ta)).perfil.dados;
+  ok(eu6.premiumPacks === premiumAntes + 6, '+6 pacotes premium na conta (5 + 1 de bônus)');
+  ok(eu6.paid.premium === Math.min(eu6.premiumPacks, (eu6.paid.premium)) && eu6.paid.premium >= 6, `os 6 pacotes pagos contam como comprados (${eu6.paid.premium} comprados de ${eu6.premiumPacks})`);
   await call('POST', '/pagamento/webhook', { order_nsu: c1.pedido, transaction_nsu: 'tx-1', invoice_slug: 'slug-1' });
   const conf = await call('POST', '/pagamento/confirmar', { pedido: c1.pedido, transacao: 'tx-1', slug: 'slug-1' }, ta);
   ok(conf.pedido.status === 'creditado' && conf.perfil.dados.premiumPacks === premiumAntes + 6, 'webhook repetido e volta do checkout não creditam de novo');

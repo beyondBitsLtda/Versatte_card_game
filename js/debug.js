@@ -1,6 +1,6 @@
 // Painel de debug — simula todo o fluxo da demonstração.
 import { COLLECTIONS, COLLECTION_BY_ID, RARITIES, RARITY_ORDER, PACKS } from './data.js';
-import { state, save, resetAll, addCard, ownedCount, progress, removeCollection, dayKey, addPacks } from './state.js';
+import { state, save, resetAll, addCard, ownedCount, progress, removeCollection, dayKey } from './state.js';
 import { simulate } from './gacha.js';
 import { icon, sheet, toast, esc, fmtMoney } from './ui.js';
 import { sfx } from './fx.js';
@@ -9,6 +9,7 @@ import { ALL_CARDS, COMPETITIONS } from './data.js';
 import { compStatus } from './game/tournament.js';
 import { isOnline, isAdmin } from './net/online.js';
 import { debugE } from './net/economy.js';
+import { addPaidPacks } from './economy-core.js';   // pacotes do debug contam como comprados (para testar a DOOMSDAY)
 
 const DAY = 86400000;
 let debugCol = COLLECTIONS[0].id;
@@ -161,10 +162,10 @@ export function openDebug(app) {
         if (isOnline()) { if (await econ(() => {}, () => debugE('gratis'))) done('Online vale o dia do servidor: pacote grátis liberado'); return; }
         state.timeOffset = (state.timeOffset || 0) + DAY; return done('+1 dia');
       case 'clock0': state.timeOffset = 0; return done('Relógio real');
-      case 'p+1': if (await econ(() => { state.premiumPacks += 1; }, () => debugE('premium', { n: 1 }))) done('+1 premium'); return;
-      case 'p+10': if (await econ(() => { state.premiumPacks += 10; }, () => debugE('premium', { n: 10 }))) done('+10 premium'); return;
+      case 'p+1': if (await econ(() => addPaidPacks(state, 'premium', 1), () => debugE('premium', { n: 1 }))) done('+1 premium'); return;
+      case 'p+10': if (await econ(() => addPaidPacks(state, 'premium', 10), () => debugE('premium', { n: 10 }))) done('+10 premium'); return;
       case 'pts': if (await econ(() => { state.coins += 500; }, () => debugE('moedas', { n: 500 }))) done('+500 moedas'); return;
-      case 'lend': if (await econ(() => addPacks('lendario', 1), () => debugE('lendario', { n: 1 }))) done('+1 pacote lendário'); return;
+      case 'lend': if (await econ(() => addPaidPacks(state, 'lendario', 1), () => debugE('lendario', { n: 1 }))) done('+1 pacote lendário'); return;
       case 'shop': s.close(); return app.go('shop');
       case 'f25': if (await giveFill(debugCol, 0.25)) done('Coleção em 25%'); return;
       case 'f50': if (await giveFill(debugCol, 0.5)) done('Coleção em 50%'); return;
@@ -209,7 +210,7 @@ export function openDebug(app) {
         save(); s.close(); return app.open(state.lastCollection, 'free');
       case 'step-shop': s.close(); return app.go('shop');
       case 'step-especial':
-        if (!(await econ(() => { state.premiumPacks += 1; state.forceNext = 'especial'; }, async () => { await debugE('premium', { n: 1 }); await debugE('forcar', { raridade: 'especial' }); }))) return;
+        if (!(await econ(() => { addPaidPacks(state, 'premium', 1); state.forceNext = 'especial'; }, async () => { await debugE('premium', { n: 1 }); await debugE('forcar', { raridade: 'especial' }); }))) return;
         save(); s.close(); return app.open(state.lastCollection, 'premium');
       case 'step-75':
         if (!(await giveFill(debugCol, 0.75))) return;
@@ -220,7 +221,7 @@ export function openDebug(app) {
         s.close();
         if (!last) { toast('Coleção já está completa — resgate os prêmios.', { tone: 'ok' }); return app.go('prizes'); }
         const ok = await econ(
-          () => { uids.forEach(u => addCard(u)); state.forceCard = last.uid; state.forceNext = null; state.premiumPacks += 1; },
+          () => { uids.forEach(u => addCard(u)); state.forceCard = last.uid; state.forceNext = null; addPaidPacks(state, 'premium', 1); },
           async () => { await debugE('cartas', { uids }); await debugE('forcarCarta', { uid: last.uid }); await debugE('premium', { n: 1 }); });
         if (!ok) return;
         state.lastCollection = debugCol; save();

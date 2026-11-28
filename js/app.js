@@ -1,5 +1,6 @@
 // Ponto de entrada: intro, cadastro, roteamento por hash e barra de navegação.
-import { state, save, onChange, freeAvailable, msToNextFree, readyPrizes, packCount, totalPacks } from './state.js';
+import { state, save, onChange, freeAvailable, msToNextFree, readyPrizes, packCount, packCountFor, totalPacks } from './state.js';
+import { PAID_ONLY_MSG } from './economy-core.js';
 import { PACK_STYLE, COLLECTION_BY_ID, COLLECTIONS } from './data.js';
 import { homeView, albumView, cardsView, prizesView, shopView, authView, openProfile, cleanupView } from './views.js';
 import { isOnline, isAdmin, resumeSession, refreshProfile, startPolling, onInbox } from './net/online.js';
@@ -52,13 +53,14 @@ const app = {
     if (type === 'free' && !freeAvailable()) return toast('Pacote diário já aberto hoje. Volte amanhã!');
     if (type !== 'free' && packCount(type) <= 0) { toast(`Sem pacote ${PACK_STYLE[type].short.toLowerCase()} — troque moedas na Loja`); return app.go('shop'); }
     if (type === 'free' && COLLECTION_BY_ID[collectionId]?.premiumOnly) return toast('Esta coleção só sai em pacotes premium ou lendários');
+    if (type !== 'free' && packCountFor(type, COLLECTION_BY_ID[collectionId]) <= 0) { toast(PAID_ONLY_MSG, { tone: 'warn', ms: 4500 }); return app.go('shop'); }
     startOpening(collectionId, type, {
       onDone(next) {
         render(true);
         if (!next) return;
         if (next.again) {
-          const po = COLLECTION_BY_ID[next.collection]?.premiumOnly;
-          const t = freeAvailable() && !po ? 'free' : (next.type && packCount(next.type) > 0 ? next.type : ['premium', 'lendario', 'basico'].find(x => packCount(x) > 0 && !(po && x === 'basico')));
+          const col = COLLECTION_BY_ID[next.collection], po = col?.premiumOnly;
+          const t = freeAvailable() && !po ? 'free' : (next.type && packCountFor(next.type, col) > 0 ? next.type : ['premium', 'lendario', 'basico'].find(x => packCountFor(x, col) > 0 && !(po && x === 'basico')));
           if (t) setTimeout(() => app.open(next.collection, t), 250); else app.go('shop');
         } else app.go(next.route);
       },

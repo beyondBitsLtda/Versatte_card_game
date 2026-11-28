@@ -695,6 +695,7 @@ export const COLLECTIONS = [
     tagline: 'Os mascotes viram heróis contra o Urubu von Doom',
     packTitle: ['MASCOTES', 'DOOMSDAY'], packTitleScale: .8,   // letras largas: menor para caber no pacote
     premiumOnly: true,
+    paidOnly: true,       // só abre com pacotes comprados (os ganhos de bônus, moedas e partidas abrem as outras coleções)
     theme: { c1: '#2A0B45', c2: '#3DFF8F', glow: '#7B2CFF' },
     cards: build('juizo-final', 'jf', HERO_CARDS, 'mascot'),
   },

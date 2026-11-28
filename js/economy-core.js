@@ -5,7 +5,8 @@
 //  a mesma nos dois lados.
 //
 //  Perfil (p): { owned: {uid:{n,first,last}}, coins, premiumPacks,
-//    inv:{basico,lendario}, lastFreeDay, pity, forceNext, forceCard,
+//    inv:{basico,lendario}, paid:{premium,lendario} (quantos desses pacotes
+//    foram comprados: só eles abrem coleções paidOnly), lastFreeDay, pity, forceNext, forceCard,
 //    claimed:{prizeId:{code,at}}, stats:{opened,free,premium,cards,spent} }
 // ============================================================
 import { PACKS, RARITIES, RARITY_ORDER, COLLECTION_BY_ID, COLLECTIONS, PRIZES, SHOP, COINS, LEGACY_UIDS, FREE_BONUS } from './data.js';
@@ -33,6 +34,12 @@ export function normalizeProfile(p = {}) {
   p.coins = p.coins || 0;
   p.premiumPacks = p.premiumPacks || 0;
   p.inv = { basico: 0, lendario: 0, ...(p.inv || {}) };
+  // pacotes comprados (antes não se separava): perfil que já comprou conta os premium guardados como comprados
+  if (!p.paid) {
+    const comprou = Object.values(p.orders || {}).some(v => v > 0) || (p.stats?.spent || 0) > 0;
+    p.paid = { premium: comprou ? p.premiumPacks : 0, lendario: 0 };
+  }
+  p.paid = { premium: Math.max(0, Math.min(p.paid.premium || 0, p.premiumPacks)), lendario: Math.max(0, Math.min(p.paid.lendario || 0, p.inv.lendario || 0)) };
   p.pity = p.pity || 0;
   p.claimed = p.claimed || {};
   p.stats = { opened: 0, free: 0, premium: 0, cards: 0, spent: 0, ...(p.stats || {}) };
@@ -128,6 +135,18 @@ export function addCardTo(p, uid, now = Date.now()) {
 export function packCountOf(p, type) {
   return type === 'premium' ? p.premiumPacks : (p.inv[type] || 0);
 }
+/** Quantos pacotes desse tipo foram comprados (só eles abrem coleções paidOnly, como a DOOMSDAY). */
+export function paidCountOf(p, type) {
+  return Math.min(p.paid?.[type] || 0, packCountOf(p, type));
+}
+/** Credita pacotes comprados (compra com dinheiro, compra simulada ou debug de administrador). */
+export function addPaidPacks(p, type, n) {
+  if (!n) return;
+  if (type === 'premium') p.premiumPacks += n; else p.inv[type] = (p.inv[type] || 0) + n;
+  p.paid = { premium: 0, lendario: 0, ...(p.paid || {}) };
+  if (type in p.paid) p.paid[type] += n;
+}
+export const PAID_ONLY_MSG = 'A DOOMSDAY só abre com pacotes comprados na Loja. Os pacotes ganhos (boas-vindas, moedas e partidas) abrem as outras coleções.';
 
 /**
  * Abre um pacote: confere se pode, consome, sorteia e grava as cartas no perfil.
@@ -143,7 +162,11 @@ export function applyOpenPack(p, collectionId, type, { today = dayKeyBR(), now =
     if (p.lastFreeDay === today) throw new EconomyError('gratis-usado', 'Pacote diário já aberto hoje');
     p.lastFreeDay = today;
   } else {
-    if (packCountOf(p, type) <= 0) throw new EconomyError('sem-pacote', 'Você não tem esse pacote');
+    const total = packCountOf(p, type), pagos = paidCountOf(p, type);
+    if (total <= 0) throw new EconomyError('sem-pacote', 'Você não tem esse pacote');
+    if (col.paidOnly && pagos <= 0) throw new EconomyError('so-comprado', PAID_ONLY_MSG);
+    // coleção paidOnly gasta um comprado; as outras gastam primeiro os ganhos (os comprados ficam para a DOOMSDAY)
+    if (type in p.paid && (col.paidOnly || total - pagos <= 0)) p.paid[type] -= 1;
     if (type === 'premium') p.premiumPacks -= 1; else p.inv[type] -= 1;
   }
 
@@ -183,7 +206,7 @@ export function applyPurchase(p, offerId) {
   normalizeProfile(p);
   const o = SHOP.offers.find(x => x.id === offerId);
   if (!o) throw new EconomyError('oferta', 'Oferta inválida');
-  p.premiumPacks += o.packs + (o.bonus || 0);
+  addPaidPacks(p, 'premium', o.packs + (o.bonus || 0));
   p.stats.spent = (p.stats.spent || 0) + o.price;
   return o;
 }
@@ -212,8 +235,9 @@ export function applyPaidOrder(p, order, now = Date.now()) {
   p.orders = p.orders || {};
   if (p.orders[order.id]) return false;
   const c = order.conteudo || {};
-  p.premiumPacks += c.premium || 0;
-  for (const t of ['basico', 'lendario']) if (c[t]) p.inv[t] = (p.inv[t] || 0) + c[t];
+  addPaidPacks(p, 'premium', c.premium || 0);
+  addPaidPacks(p, 'lendario', c.lendario || 0);
+  if (c.basico) p.inv.basico = (p.inv.basico || 0) + c.basico;
   p.coins += c.moedas || 0;
   p.stats.spent = Math.round(((p.stats.spent || 0) + order.valor / 100) * 100) / 100;
   p.orders[order.id] = now;
@@ -229,6 +253,9 @@ export function revertPaidOrder(p, order) {
   const out = { premium: Math.min(p.premiumPacks, c.premium || 0) };
   p.premiumPacks -= out.premium;
   for (const t of ['basico', 'lendario']) if (c[t]) { out[t] = Math.min(p.inv[t] || 0, c[t]); p.inv[t] -= out[t]; }
+  // os pacotes retirados são os comprados
+  for (const t of ['premium', 'lendario']) if (out[t]) p.paid[t] = Math.max(0, (p.paid[t] || 0) - out[t]);
+  p.paid.premium = Math.min(p.paid.premium, p.premiumPacks); p.paid.lendario = Math.min(p.paid.lendario, p.inv.lendario || 0);
   if (c.moedas) { out.moedas = Math.min(p.coins, c.moedas); p.coins -= out.moedas; }
   p.stats.spent = Math.max(0, Math.round(((p.stats.spent || 0) - order.valor / 100) * 100) / 100);
   p.orders[order.id] = -1;   // marcado como estornado (não credita de novo)

@@ -11,7 +11,7 @@
 import { criarToken, lerToken, selarChave, conferirChave, chaveValida, cpfHash } from './crypto.js';
 import {
   normalizeProfile, newProfile, applyOpenPack, applyExchange, applyPurchase, applyClaim, dayKeyBR, EconomyError, addCardTo,
-  paidOffer, applyPaidOrder, revertPaidOrder, ageOn, cpfValido, prizeStatusOf,
+  paidOffer, applyPaidOrder, revertPaidOrder, ageOn, cpfValido, prizeStatusOf, addPaidPacks,
 } from '../../js/economy-core.js';
 import { ALL_CARDS, COLLECTION_BY_ID, RARITIES, MIN_AGE, SHOP, PRIZES } from '../../js/data.js';
 import { HttpError, erro } from './erros.js';
@@ -252,8 +252,9 @@ function aplicarDebug(d, body, now) {
   };
   switch (body.acao) {
     case 'moedas': d.coins += Math.min(+body.n || 500, 100000); break;
-    case 'premium': d.premiumPacks += Math.min(+body.n || 1, 100); break;
-    case 'lendario': d.inv.lendario += Math.min(+body.n || 1, 100); break;
+    // pacotes do debug contam como comprados: é o jeito de o administrador testar a DOOMSDAY (só abre com comprados)
+    case 'premium': addPaidPacks(d, 'premium', Math.min(+body.n || 1, 100)); break;
+    case 'lendario': addPaidPacks(d, 'lendario', Math.min(+body.n || 1, 100)); break;
     case 'gratis': d.lastFreeDay = null; break;
     case 'forcar': d.forceNext = RARITIES[body.raridade] ? body.raridade : null; break;
     case 'forcarCarta': d.forceCard = body.uid || null; break;

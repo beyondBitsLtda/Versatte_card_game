@@ -14,6 +14,7 @@ function fresh() {
     owned: {},                 // uid -> { n, first, last }
     premiumPacks: 0,
     inv: { basico: 0, lendario: 0 },  // outros pacotes (premium fica em premiumPacks)
+    paid: { premium: 0, lendario: 0 }, // quantos desses foram comprados (só eles abrem a DOOMSDAY)
     coins: 0,                  // moedas Versatte
     lastFreeDay: null,         // 'YYYY-MM-DD' do último pacote grátis
     timeOffset: 0,             // ms — relógio simulado (debug)
@@ -42,6 +43,8 @@ function load() {
     const base = fresh();
     if (s.coins == null && s.points != null) s.coins = s.points;
     if (s.owned) migrateOwned(s.owned);
+    // antes não se separavam os pacotes comprados: quem já comprou conta os premium guardados como comprados
+    if (!s.paid) s.paid = { premium: (s.stats?.spent || 0) > 0 || Object.values(s.orders || {}).some(v => v > 0) ? (s.premiumPacks || 0) : 0, lendario: 0 };
     return { ...base, ...s, trophies: { ...base.trophies, ...s.trophies }, editions: { ...base.editions, ...s.editions }, inv: { ...base.inv, ...s.inv }, stats: { ...base.stats, ...s.stats }, settings: { ...base.settings, ...s.settings }, game: { ...base.game, ...s.game } };
   } catch {
     return fresh();
@@ -79,6 +82,10 @@ export function resetAll() {
 
 // ---------- pacotes ----------
 export const packCount = type => (type === 'premium' ? state.premiumPacks : state.inv[type] || 0);
+/** Pacotes comprados desse tipo (só eles abrem coleções paidOnly, como a DOOMSDAY). */
+export const paidCount = type => Math.min(state.paid?.[type] || 0, packCount(type));
+/** Quantos pacotes desse tipo abrem esta coleção. */
+export const packCountFor = (type, col) => (col?.paidOnly ? (type === 'free' || type === 'basico' ? 0 : paidCount(type)) : packCount(type));
 export function addPacks(type, n = 1) {
   if (type === 'premium') state.premiumPacks += n;
   else state.inv[type] = (state.inv[type] || 0) + n;
