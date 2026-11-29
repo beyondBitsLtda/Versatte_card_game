@@ -27,8 +27,8 @@ O servidor é um Cloudflare Worker que usa o **mesmo banco Postgres do beyond-as
 
 | Coleção | Cartas | Comum | Rara | Muito rara | Especial |
 |---|---|---|---|---|---|
-| **Clubes Série A** | 32 | os 20 escudos oficiais | 6 × Uniforme 2 | 4 × Histórica (retrô) | 2 × Campeão (dourada) |
-| **Jogadores** | 56 | 20 atletas do elenco 2026, um por clube, todas as posições | 18 ídolos | 13 lendas | 5 versões Prime |
+| **Escudos do Brasil** (id `clubes`) | 32 | os 20 escudos oficiais | 6 × Uniforme 2 | 4 × Histórica (retrô) | 2 × Campeão (dourada) |
+| **Craques do Brasil** (id `jogadores`) | 56 | 20 atletas do elenco 2026, um por clube, todas as posições | 18 ídolos | 13 lendas | 5 versões Prime |
 | **Estádios** | 19 | 6 | 9 | 3 | Maracanã |
 | **Mascotes** | 29 | os 20 mascotes oficiais | 4 × Neon | 3 × Lendário | 2 × Supremo |
 | **DOOMSDAY** | 20 | 7 | 6 | 4 | 3 (Urubu von Doom, Senhor Raposástico, Galoverine) |

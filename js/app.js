@@ -26,7 +26,7 @@ const ROUTES = {
 };
 // painel do administrador: módulo carregado só quando a tela abre (não pesa para quem joga)
 function adminRoute(app) {
-  const node = el('<div class="adm-wrap"><p class="adm-carregando"><span class="spinner"></span> Carregando painel…</p></div>');
+  const node = el('<div class="view admin adm-wrap"><p class="adm-carregando"><span class="spinner"></span> Carregando painel…</p></div>');
   import('./admin.js')
     .then(m => { if (node.isConnected) m.adminView(app, node); })
     .catch(() => { node.innerHTML = '<p class="empty">Não foi possível carregar o painel. Confira a internet e tente de novo.</p>'; });

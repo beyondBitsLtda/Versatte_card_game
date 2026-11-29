@@ -641,17 +641,18 @@ function build(collectionId, prefix, list, kind) {
 
 export const COLLECTIONS = [
   {
-    id: 'clubes', name: 'Clubes Série A', short: 'Clubes',
-    tagline: 'Os 20 clubes da elite e suas edições especiais',
-    packTitle: ['SÉRIE A', '2026'],
+    // nome de vitrine sem ano nem "Série A" (marca da competição); o id 'clubes' continua o mesmo
+    id: 'clubes', name: 'Escudos do Brasil', short: 'Escudos',
+    tagline: 'Os escudos dos 20 clubes da elite e suas edições especiais',
+    packTitle: ['BRASIL', 'ESCUDOS'],   // mesma lógica dos pacotes Champions: linha da coleção em cima, categoria em destaque
     theme: { c1: '#0F4C8A', c2: '#FF8A1F', glow: '#2E9BFF' },
     cards: build('clubes', 'clube', CLUB_CARDS, 'team'),
   },
   {
-    id: 'jogadores', name: 'Jogadores', short: 'Jogadores',
+    id: 'jogadores', name: 'Craques do Brasil', short: 'Craques',
     tagline: 'Elenco, ídolos, lendas e versões Prime',
     aviso: 'Edição 2027: novas cartas de jogadores chegam no ano que vem.',
-    packTitle: ['CRAQUES', 'LENDAS'],
+    packTitle: ['BRASIL', 'CRAQUES'],
     theme: { c1: '#3B1670', c2: '#FFC940', glow: '#B866FF' },
     cards: build('jogadores', 'jog', PLAYER_CARDS, 'player'),
   },
