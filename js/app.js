@@ -1,11 +1,11 @@
 // Ponto de entrada: intro, cadastro, roteamento por hash e barra de navegação.
 import { state, save, onChange, freeAvailable, msToNextFree, readyPrizes, packCount, packCountFor, totalPacks } from './state.js';
 import { PAID_ONLY_MSG } from './economy-core.js';
-import { PACK_STYLE, COLLECTION_BY_ID, COLLECTIONS } from './data.js';
+import { PACK_STYLE, COLLECTION_BY_ID } from './data.js';
 import { homeView, albumView, cardsView, prizesView, shopView, authView, openProfile, cleanupView } from './views.js';
-import { isOnline, isAdmin, resumeSession, refreshProfile, startPolling, onInbox } from './net/online.js';
+import { isOnline, isAdmin, resumeSession, refreshProfile, startPolling, onInbox, atualizarModo } from './net/online.js';
+import { emBeta, colecaoNoModo, colecoesDoModo, moedasBoasVindas, MSG_BETA } from './modo.js';
 import { onlineView, initMultiplayer, pendingCount } from './game/multiplayer.js';
-import { COINS } from './data.js';
 import { startOpening } from './pack.js';
 import { openDebug } from './debug.js';
 import { clubView } from './game/club.js';
@@ -34,7 +34,14 @@ function adminRoute(app) {
 }
 // ordem da navegação; no celular as rotas "hidden" não aparecem na barra (ficam dentro das telas),
 // no computador todas viram itens da barra lateral (atalhos 1 a 7)
-const NAV = ['home', 'album', 'cards', 'jogar', 'online', 'prizes', 'shop'];
+const NAV_NORMAL = ['home', 'album', 'cards', 'jogar', 'online', 'prizes', 'shop'];
+// beta tester: sem Prêmios; no celular "Minhas cartas" ocupa a vaga (e o Jogar continua no meio)
+const NAV_BETA = ['home', 'album', 'jogar', 'cards', 'online', 'shop'];
+const NAV = [];
+const navDoModo = () => { NAV.splice(0, NAV.length, ...(emBeta() ? NAV_BETA : NAV_NORMAL)); return NAV; };
+navDoModo();
+const naBarraDoCelular = k => !ROUTES[k].hidden || (emBeta() && k === 'cards');
+const abaDe = r => (emBeta() && r === 'cards' ? 'cards' : ROUTES[r].tab || r);
 const TITLES = { home: 'Início', album: 'Álbum', cards: 'Minhas cartas', jogar: 'Modo Clube', online: 'Online', prizes: 'Prêmios', shop: 'Loja', admin: 'Administração' };
 const DESK_LABEL = { cards: 'Minhas cartas', jogar: 'Modo Clube' };
 
@@ -50,6 +57,7 @@ const app = {
   },
   refresh: () => render(true),
   open(collectionId, type) {
+    if (!colecaoNoModo(collectionId)) return toast(MSG_BETA.colecao);
     if (type === 'free' && !freeAvailable()) return toast('Pacote diário já aberto hoje. Volte amanhã!');
     if (type !== 'free' && packCount(type) <= 0) { toast(`Sem pacote ${PACK_STYLE[type].short.toLowerCase()} — troque moedas na Loja`); return app.go('shop'); }
     if (type === 'free' && COLLECTION_BY_ID[collectionId]?.premiumOnly) return toast('Esta coleção só sai em pacotes premium ou lendários');
@@ -73,7 +81,8 @@ const app = {
 // ---------- render ----------
 function render(keepScroll = false) {
   const r = (location.hash.match(/^#\/(\w+)/) || [])[1];
-  route = ROUTES[r] ? r : 'home';
+  route = ROUTES[r] && !(emBeta() && r === 'prizes') ? r : 'home';     // beta tester: sem a tela de prêmios
+  document.body.classList.toggle('modo-beta', emBeta());
   const y = viewEl.scrollTop;
   cleanupView();
   const node = ROUTES[route].view(app);
@@ -85,13 +94,14 @@ function render(keepScroll = false) {
 
 function renderChrome() {
   const desk = isDesk();
-  const activeTab = desk ? route : (ROUTES[route].tab || route);
+  const activeTab = desk ? route : abaDe(route);
+  navDoModo();
   const pend = isOnline() ? pendingCount() : 0;
   const free = freeAvailable();
   $('#tabbar').innerHTML = NAV.map((k, i) => {
     const r = ROUTES[k];
     return `
-    <a href="#/${k}" class="tab ${k === activeTab ? 'on' : ''} ${r.center ? 'center' : ''} ${r.hidden ? 'x' : ''}" aria-label="${r.label}" title="${desk ? `${DESK_LABEL[k] || r.label} · tecla ${i + 1}` : ''}">
+    <a href="#/${k}" class="tab ${k === activeTab ? 'on' : ''} ${r.center ? 'center' : ''} ${naBarraDoCelular(k) ? '' : 'x'}" aria-label="${r.label}" title="${desk ? `${DESK_LABEL[k] || r.label} · tecla ${i + 1}` : ''}">
       ${icon[r.icon]}<span>${desk ? DESK_LABEL[k] || r.label : r.label}</span>
       ${k === 'prizes' && readyPrizes().length ? '<i class="dot"></i>' : ''}
       ${k === 'home' && free ? '<i class="dot"></i>' : ''}
@@ -151,6 +161,7 @@ async function playIntro(force = false) {
 const MODE_KEY = 'versatte-modo';
 async function boot({ forceAuth = false } = {}) {
   cleanupView();
+  atualizarModo();     // modo da aplicação (normal ou beta tester), sem esperar: a tela redesenha se mudar
   document.body.classList.remove('signed');
   // jogo para maiores de 18: aviso na primeira abertura deste aparelho
   await ageGate();
@@ -177,7 +188,7 @@ async function boot({ forceAuth = false } = {}) {
   viewEl.replaceChildren(authView(mode => {
     if (mode === 'offline') {
       localStorage.setItem(MODE_KEY, 'offline');
-      if (!state.user) { state.user = { name: 'Visitante', email: '', createdAt: Date.now() }; state.premiumPacks += 1; state.coins += COINS.welcome; save(); }
+      if (!state.user) { state.user = { name: 'Visitante', email: '', createdAt: Date.now() }; state.premiumPacks += 1; state.coins += moedasBoasVindas(); save(); }
     } else {
       localStorage.removeItem(MODE_KEY);
       startPolling(); initMultiplayer(app);
@@ -203,7 +214,8 @@ $('.brand').addEventListener('click', () => app.go('home'));
 document.addEventListener('click', e => {
   if (!e.target.closest('[data-side-free]')) return;
   sfx.tap();
-  if (freeAvailable() && !COLLECTION_BY_ID[state.lastCollection]?.premiumOnly) app.open(state.lastCollection || COLLECTIONS[0].id, 'free');
+  const col = colecaoNoModo(state.lastCollection) ? state.lastCollection : colecoesDoModo()[0].id;
+  if (freeAvailable() && !COLLECTION_BY_ID[col]?.premiumOnly) app.open(col, 'free');
   else app.go('home');
 });
 // contagem do próximo pacote grátis na barra lateral
@@ -213,6 +225,13 @@ setInterval(() => {
   if (freeAvailable() !== !!document.querySelector('.sf-free.on')) return renderChrome();
   if (!freeAvailable()) t.textContent = fmtCountdown(msToNextFree());
 }, 1000);
+// o administrador trocou o modo da aplicação (normal ⇄ beta tester): redesenha tudo
+addEventListener('versatte:modo', e => {
+  if (!document.body.classList.contains('signed')) return;
+  document.querySelectorAll('#overlay-root .sheet-wrap').forEach(n => n.remove());
+  render(true);
+  if (route !== 'admin' && e.detail?.avisar) toast(emBeta() ? 'O Versatte Cards entrou no modo beta tester.' : 'O Versatte Cards voltou ao modo normal.', { ms: 3500 });
+});
 // trocou de celular para computador (ou o contrário): redesenha a navegação e a tela
 addEventListener('versatte:layout', () => { if (document.body.classList.contains('signed')) render(true); });
 initDesktop(app, NAV);

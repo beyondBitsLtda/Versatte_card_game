@@ -337,6 +337,67 @@ try {
   const mod = await call('GET', `/admin/eventos?usuario=${B.usuario.id}&grupo=moderacao`, null, tc);
   ok(['reativada', 'login_bloqueado', 'banida', 'login_bloqueado', 'suspensa'].every(t => mod._.some(e => e.tipo === t)) && mod._.find(e => e.tipo === 'banida').detalhe.por_nome === 'Chefe', 'moderação registrada com quem aplicou');
   ok((await call('GET', '/admin/resumo', null, tc)).falhas24h >= 3, 'resumo conta falhas e bloqueios de entrada');
+
+  // ---------------- modo beta tester ----------------
+  // outra administradora, criada ANTES do beta (não vira beta tester): vai testar a regra dos prêmios
+  const ko = await chave('outra@versatte.test', 'senha-da-outra-123');
+  const OU = await call('POST', '/auth/cadastro', { email: 'outra@versatte.test', nome: 'Outra', chave: ko, aceite: true }, null, { 'cf-connecting-ip': '10.0.2.9' });
+  const to = OU.token;
+  const cfg0 = await call('GET', '/config');
+  ok(cfg0.modo === 'normal' && Array.isArray(cfg0.periodos), 'modo da aplicação começa normal');
+  ok((await call('POST', '/admin/modo', { modo: 'beta' }, tb)).status === 403, 'modo: só administrador troca');
+  const lig = await call('POST', '/admin/modo', { modo: 'beta' }, tc);
+  ok(lig.modo === 'beta' && lig.periodos.length === 1 && lig.periodos[0].ate === null && lig.por_nome === 'Chefe', 'Chefe liga o beta tester (abre um período)');
+  ok((await fetch(API + '/config')).headers.get('x-versatte-modo') === 'beta', 'toda resposta leva o modo no cabeçalho');
+  ok((await call('POST', '/admin/modo', { modo: 'beta' }, tc)).periodos.length === 1, 'ligar de novo não abre outro período');
+  // conta nova no beta: já nasce beta tester, com boas-vindas em dobro
+  const kz = await chave('zeca@x.com', 'senha-do-zeca-123');
+  const Z = await call('POST', '/auth/cadastro', { email: 'zeca@x.com', nome: 'Zeca', chave: kz, aceite: true }, null, { 'cf-connecting-ip': '10.0.2.1' });
+  const tz = Z.token;
+  const euZ = await call('GET', '/eu', null, tz);
+  ok(euZ.usuario.beta === true && euZ.modo.modo === 'beta' && euZ.pagamentos === false, 'conta criada no beta nasce beta tester (e sem pagamentos)');
+  ok(euZ.perfil.dados.coins === 200, 'boas-vindas em dobro no beta: ' + euZ.perfil.dados.coins);
+  ok((await call('POST', '/pacote/abrir', { colecao: 'mascotes', tipo: 'premium' }, tz)).erro === 'fora-do-beta', 'Mascotes fora do beta');
+  ok((await call('POST', '/pacote/abrir', { colecao: 'juizo-final', tipo: 'premium' }, tz)).erro === 'fora-do-beta', 'DOOMSDAY fora do beta');
+  ok((await call('POST', '/pagamento/criar', { oferta: 'p1' }, tz)).erro === 'beta', 'sem compra com dinheiro no beta');
+  ok((await call('POST', '/loja/comprar', { oferta: 'p1' }, tz)).erro === 'beta', 'sem compra simulada no beta');
+  ok((await call('POST', '/premio/resgatar', { premio: 'cl-25', cpf: '52998224725' }, tz)).erro === 'beta', 'sem prêmios no beta');
+  const trB = await call('POST', '/loja/trocar', { tipo: 'premium' }, tz);
+  ok(trB.perfil.dados.coins === 50 && trB.perfil.dados.premiumPacks === 2, 'premium por 150 moedas no beta (sobrou ' + trB.perfil.dados.coins + ')');
+  const rw = await call('POST', '/recompensa', { moedas: 45, motivo: 'partida' }, tz);
+  ok(rw.moedas === 90 && rw.bonus === 45 && !rw.limitado, 'partida rende em dobro: ' + rw.moedas + ' (bônus ' + rw.bonus + ')');
+  const pk = await call('POST', '/pacote/abrir', { colecao: 'clubes', tipo: 'free' }, tz);
+  ok(pk.cards?.length === 3 && pk.cards.every(c => c.uid.startsWith('clube-') || c.uid.startsWith('cl')), 'Escudos abre normalmente (sem carta bônus da DOOMSDAY)');
+  // beta tester: marcar e desmarcar
+  ok((await call('GET', '/admin/usuarios?filtro=beta', null, tc)).total === 1, 'filtro de beta testers (só o Zeca)');
+  ok((await call('POST', `/admin/usuarios/${B.usuario.id}/beta`, { beta: true }, tb)).status === 403, 'conta comum não marca ninguém');
+  const mb = await call('POST', `/admin/usuarios/${B.usuario.id}/beta`, { beta: true }, tc);
+  ok(mb.beta === true && !!mb.beta_em, 'Chefe marca o Beto como beta tester');
+  ok((await call('GET', '/eu', null, tb)).usuario.beta === true, 'Beto vê a marca na conta');
+  const fB = await call('GET', `/admin/usuarios/${B.usuario.id}`, null, tc);
+  ok(fB.usuario.beta && fB.eventos.some(e => e.tipo === 'beta_marcada' && e.detalhe.por_nome === 'Chefe'), 'marca registrada com quem marcou');
+  ok((await call('GET', `/admin/eventos?usuario=${Z.usuario.id}&grupo=moderacao`, null, tc))._.some(e => e.tipo === 'beta_marcada' && e.detalhe.automatico), 'marca automática do Zeca registrada');
+  const resB = await call('GET', '/admin/resumo', null, tc);
+  ok(resB.modo.modo === 'beta' && resB.betas === 2, 'resumo mostra o modo e 2 contas beta tester');
+  ok((await call('POST', `/admin/usuarios/${B.usuario.id}/beta`, { beta: false }, tc)).beta === false, 'Chefe tira a marca do Beto');
+  // cartas conseguidas só no beta (Outra completa 30% de Escudos agora)
+  await call('POST', '/debug', { acao: 'colecao', colecao: 'clubes', pct: 0.3 }, to);
+  // de volta ao normal
+  const nor = await call('POST', '/admin/modo', { modo: 'normal' }, tc);
+  ok(nor.modo === 'normal' && nor.periodos.length === 1 && nor.periodos[0].ate >= nor.periodos[0].de, 'volta ao normal e fecha o período do beta');
+  ok((await call('GET', '/admin/eventos?grupo=moderacao', null, tc))._.filter(e => e.tipo === 'modo').length === 2, 'as duas trocas de modo ficam registradas');
+  const euZ2 = await call('GET', '/eu', null, tz);
+  ok(euZ2.usuario.beta === true && euZ2.modo.modo === 'normal' && euZ2.pagamentos === true, 'no normal: Zeca segue beta tester e as compras voltam');
+  const tr2 = await call('POST', '/loja/trocar', { tipo: 'basico' }, tz);
+  ok(tr2.perfil.dados.coins === euZ2.perfil.dados.coins - 120, 'preço normal de volta (básico 120)');
+  ok((await call('POST', '/pacote/abrir', { colecao: 'mascotes', tipo: 'premium' }, tz)).cards?.length === 4, 'Mascotes de volta no normal');
+  const rw2 = await call('POST', '/recompensa', { moedas: 45, motivo: 'campeonato' }, tz);   // campeonato: sem o intervalo de 15 s entre partidas
+  ok(rw2.moedas === 45 && !rw2.bonus, 'partida volta a render o normal');
+  const pr1 = await call('POST', '/premio/resgatar', { premio: 'cl-25' }, to);
+  ok(pr1.erro === 'premio-bloqueado', 'cartas conseguidas só no beta não contam para prêmio');
+  await call('POST', '/debug', { acao: 'colecao', colecao: 'clubes', pct: 0.6 }, to);    // ~14 cartas novas, agora fora do beta
+  const pr2 = await call('POST', '/premio/resgatar', { premio: 'cl-25' }, to);
+  ok(/^VS-/.test(pr2.codigo || ''), 'cartas conseguidas fora do beta contam: ' + (pr2.codigo || pr2.mensagem));
 } catch (e) { console.error(e); falhas++; }
 srv.kill();
 ipSrv.close();

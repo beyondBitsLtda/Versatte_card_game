@@ -195,6 +195,22 @@ As moedas são ganhas jogando e trocadas por pacotes na **Loja**. As regras fica
 
 Na média, uma partida rende cerca de 25 moedas. Um pacote básico sai a cada 4 ou 5 jogos e um premium a cada 12, aproximadamente. No fim de cada partida, as moedas "voam" até o contador do topo. Os pacotes ficam guardados em **Meus pacotes**, na tela inicial, e você escolhe em qual coleção abrir.
 
+## Modo beta tester
+
+O painel do administrador tem, na **Visão geral**, o **Modo da aplicação**: *Normal* ou *Beta tester*, trocado com um clique (e um segundo toque para confirmar). O modo fica no banco (`versatte_config`, migração `006_beta.sql`) e vale para todo mundo em até 30 segundos: toda resposta da API leva o cabeçalho `x-versatte-modo`, e o app redesenha quando ele muda. As regras ficam em `js/modo.js`, compartilhado pelo app e pelo servidor.
+
+| No beta tester | Detalhe |
+|---|---|
+| Sem DOOMSDAY e Mascotes | As coleções somem das telas e o servidor recusa abrir, trocar ou usar essas cartas; o Modo Clube fica sem a vaga de mascote (os times do computador também). O bônus de 2% da DOOMSDAY no pacote diário fica desligado. |
+| Sem compras com dinheiro | A Loja só troca moedas; o servidor recusa pedidos na InfinitePay e compras simuladas. |
+| Sem prêmios | A aba Prêmios some (no celular, "Cartas" ocupa a vaga) e o servidor recusa resgates. Os textos de cadastro e dos termos não falam de brindes. |
+| Moedas em dobro | Partidas, amistosos, campeonatos e torneios online rendem ×2 (o app manda o valor normal e o servidor dobra); o teto diário vai a 3.000 e as boas-vindas a 200. |
+| Pacotes pela metade | Básico 60, premium 150, lendário 450 moedas. |
+
+**Beta tester na conta:** quem cria a conta com o beta ligado já nasce beta tester; o administrador marca ou desmarca qualquer conta na ficha (filtro "Beta testers" na lista). A marca fica para benefícios futuros e aparece no perfil do jogador.
+
+**Volta ao normal:** tudo volta como era (coleções, compras, prêmios, preços e moedas). Cada vez que o beta liga, abre-se um período (`periodos`); as cartas cuja 1ª e última cópia caíram dentro de um período beta **não contam para os prêmios** (conseguindo de novo fora do beta, passam a contar). A tela de Prêmios avisa quantas cartas do beta ficaram de fora.
+
 ## Compras com dinheiro (InfinitePay)
 
 Os pacotes premium da Loja (1 por R$ 4,90 · 5 + 1 por R$ 19,90 · 12 + 3 por R$ 39,90, em `SHOP.offers`) são pagos pelo **Checkout Integrado da InfinitePay**, com Pix ou cartão de crédito:

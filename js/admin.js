@@ -6,6 +6,8 @@
 //    compras, IPs, contas no mesmo IP e histórico), com suspensão,
 //    banimento, reativação e estorno.
 //  • Atividade: registro de acessos e ações de todas as contas.
+//  • Modo da aplicação (normal ou beta tester) com um clique, e a
+//    marca de beta tester em cada conta.
 //  Carregado sob demanda (import dinâmico): não pesa para quem só joga.
 //  Quem decide tudo é o servidor (rotas /admin/*): aqui é só a tela.
 // ============================================================
@@ -43,6 +45,7 @@ const plural = (q, um, varios) => `${n(q)} ${q === 1 ? um : varios}`;
 const SITUACAO = { ativo: 'Ativa', suspenso: 'Suspensa', banido: 'Banida' };
 const pillSit = u => `<span class="adm-pill s-${esc(u.status)}">${SITUACAO[u.status] || esc(u.status)}</span>`;
 const pillAdm = u => (u.admin ? `<span class="adm-pill s-admin">${icon.shield}Admin</span>` : '');
+const pillBeta = u => (u.beta ? '<span class="adm-pill s-beta">Beta tester</span>' : '');
 const inicial = nome => esc((String(nome || '?').trim()[0] || '?').toUpperCase());
 
 // ---------------- eventos ----------------
@@ -70,6 +73,9 @@ const TIPOS = {
   banida: ['Conta banida', 'lock', 'moderacao'],
   reativada: ['Conta reativada', 'check', 'moderacao'],
   suspensao_fim: ['A suspensão terminou', 'clock', 'moderacao'],
+  modo: ['Trocou o modo da aplicação', 'sparkle', 'moderacao'],
+  beta_marcada: ['Virou beta tester', 'sparkle', 'moderacao'],
+  beta_desmarcada: ['Deixou de ser beta tester', 'sparkle', 'moderacao'],
 };
 const MODO = { troca: 'troca de cartas', amistoso: 'amistoso', torneio: 'torneio' };
 const MOTIVO = { partida: 'partida do Modo Clube', amistoso: 'amistoso', campeonato: 'campeonato' };
@@ -80,6 +86,10 @@ function detalheDe(e) {
   const d = e.detalhe || {};
   const partes = [];
   switch (e.tipo) {
+    case 'cadastro': if (d.beta) partes.push('com o beta tester ligado'); break;
+    case 'modo': partes.push(d.modo === 'beta' ? 'ligou o beta tester' : 'voltou ao modo normal'); break;
+    case 'beta_marcada': partes.push(d.automatico ? 'automático: conta criada com o beta ligado' : `por ${esc(d.por_nome || '?')}`); break;
+    case 'beta_desmarcada': partes.push(`por ${esc(d.por_nome || '?')}`); break;
     case 'pacote':
       partes.push(`${PACK_STYLE[d.tipo]?.short || esc(d.tipo)} · ${esc(COLLECTION_BY_ID[d.colecao]?.short || d.colecao)}`);
       if (d.cartas?.length) partes.push(d.cartas.map(u => esc(nomeCarta(u))).join(', '));
@@ -206,6 +216,29 @@ function grafico(dias) {
     </details>`;
 }
 
+/** Modo da aplicação: normal ou beta tester, trocado com um clique (e um segundo toque para confirmar). */
+function cartaoModo(r) {
+  const c = r.modo || { modo: 'normal' }, beta = c.modo === 'beta';
+  return `
+    <section class="adm-card adm-modo ${beta ? 'beta' : ''}">
+      <div class="adm-card-h">
+        <h3>Modo da aplicação</h3>
+        ${c.desde ? `<small>${beta ? 'beta tester' : 'normal'} desde ${dt(c.desde)}${c.por_nome ? ` · por ${esc(c.por_nome)}` : ''}</small>` : ''}
+      </div>
+      <div class="adm-modo-linha">
+        <div class="seg adm-modo-seg" role="radiogroup" aria-label="Modo da aplicação">
+          <button data-modo="normal" class="${beta ? '' : 'on'}" role="radio" aria-checked="${!beta}">Normal</button>
+          <button data-modo="beta" class="${beta ? 'on' : ''}" role="radio" aria-checked="${beta}">Beta tester</button>
+        </div>
+        <button class="adm-link" data-ir-filtro="beta">${plural(+r.betas || 0, 'conta beta tester', 'contas beta tester')}</button>
+      </div>
+      <p class="adm-modo-txt">${beta
+        ? '<b>Beta tester ligado:</b> sem DOOMSDAY e Mascotes, sem compras com dinheiro e sem prêmios. Moedas das partidas em dobro e pacotes de moedas pela metade. Quem cria conta agora já nasce beta tester.'
+        : '<b>Modo normal:</b> jogo completo, com todas as coleções, compras com dinheiro, prêmios e preços normais.'}</p>
+      <p class="adm-mod-nota">Vale para todo mundo em até 30 segundos. Voltando ao normal, tudo volta como era; as cartas conseguidas só durante o beta não contam para os prêmios.</p>
+    </section>`;
+}
+
 async function abaGeral(corpo, vivo, abrirAba) {
   if (!corpo.querySelector('.adm-kpis')) corpo.innerHTML = carregando;
   let r, ev;
@@ -213,6 +246,7 @@ async function abaGeral(corpo, vivo, abrirAba) {
   catch (ex) { if (vivo()) corpo.innerHTML = falha(ex); return; }
   if (!vivo()) return;
   corpo.innerHTML = `
+    ${cartaoModo(r)}
     <div class="adm-kpis">
       ${kpi('Online agora', `<i class="adm-dot"></i>${n(r.online)}`, 'nos últimos 45 s', 'data-ir-filtro="online"')}
       ${kpi('Ativas em 24 h', n(r.ativos24h), `${n(r.ativos7d)} em 7 dias`)}
@@ -234,10 +268,21 @@ async function abaGeral(corpo, vivo, abrirAba) {
     <p class="adm-atualizado">Atualizado às ${new Date(r.agora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · atualiza sozinho a cada 30 s</p>`;
   corpo.querySelectorAll('[data-ir-filtro]').forEach(b => b.addEventListener('click', () => { sfx.tap(); ui.filtro = b.dataset.irFiltro; ui.busca = ''; abrirAba('contas'); }));
   corpo.querySelectorAll('[data-ir-grupo]').forEach(b => b.addEventListener('click', () => { sfx.tap(); ui.grupo = b.dataset.irGrupo; abrirAba('atividade'); }));
+  corpo.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', async () => {
+    if (b.classList.contains('on') || b.disabled) return;
+    const modo = b.dataset.modo;
+    if (!confirmarDuasVezes(b, modo === 'beta' ? 'Toque de novo: ligar o beta' : 'Toque de novo: voltar ao normal')) return;
+    b.disabled = true;
+    try {
+      await api('POST', '/admin/modo', { modo });
+      toast(modo === 'beta' ? 'Modo beta tester ligado para todo mundo.' : 'De volta ao modo normal para todo mundo.', { tone: 'ok', ms: 3500 });
+      if (vivo()) abrirAba('geral');
+    } catch (ex) { toast(ex.message, { tone: 'warn', ms: 4000 }); b.disabled = false; }
+  }));
 }
 
 // ---------------- contas ----------------
-const FILTROS = [['todas', 'Todas'], ['online', 'Online'], ['suspenso', 'Suspensas'], ['banido', 'Banidas'], ['admin', 'Admins']];
+const FILTROS = [['todas', 'Todas'], ['online', 'Online'], ['beta', 'Beta testers'], ['suspenso', 'Suspensas'], ['banido', 'Banidas'], ['admin', 'Admins']];
 
 function linhaConta(u) {
   return `
@@ -248,7 +293,7 @@ function linhaConta(u) {
         <small>${esc(u.email)}</small>
       </span>
       <span class="adm-conta-lado">
-        <span>${pillAdm(u)}${u.status !== 'ativo' ? pillSit(u) : ''}</span>
+        <span>${pillAdm(u)}${pillBeta(u)}${u.status !== 'ativo' ? pillSit(u) : ''}</span>
         <small>${u.online ? 'online agora' : `visto ${rel(u.visto_em)}`} · ${plural(+u.cartas, 'carta', 'cartas')}</small>
       </span>
     </button>`;
@@ -365,7 +410,7 @@ function abrirFicha(id, aoMudar) {
         <div>
           <h2>${esc(u.nome)}</h2>
           <p class="adm-f-email">${esc(u.email)}</p>
-          <p class="adm-f-tags">${pillSit(u)}${pillAdm(u)}<span>${u.online ? 'online agora' : `visto ${rel(u.visto_em)}`}</span></p>
+          <p class="adm-f-tags">${pillSit(u)}${pillAdm(u)}${pillBeta(u)}<span>${u.online ? 'online agora' : `visto ${rel(u.visto_em)}`}</span></p>
         </div>
       </header>
       ${u.status !== 'ativo' ? `
@@ -395,6 +440,12 @@ function abrirFicha(id, aoMudar) {
         <div><b>${n(p.trofeusOnline)}</b><span>torneios online</span></div>
       </div>
       ${p.clube ? `<p class="adm-f-clube">${icon.stadium} Clube: <b>${esc(p.clube)}</b></p>` : ''}
+
+      <h3 class="adm-h3">Beta tester</h3>
+      <div class="adm-beta">
+        <p>${u.beta ? `Beta tester desde ${dt(u.beta_em)}.` : 'Esta conta não é beta tester.'}<small>As contas beta tester ficam marcadas para benefícios futuros.</small></p>
+        <button class="btn sm ${u.beta ? 'ghost' : 'primary'}" data-beta="${u.beta ? '0' : '1'}">${u.beta ? 'Tirar a marca' : `${icon.sparkle}Marcar como beta tester`}</button>
+      </div>
 
       <h3 class="adm-h3">Moderação</h3>
       ${podeModerar ? `
@@ -439,6 +490,18 @@ function abrirFicha(id, aoMudar) {
     if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copiar); toast('ID copiado'); } catch { toast(cp.dataset.copiar); } return; }
     const outra = e.target.closest('[data-ficha]');
     if (outra) { sfx.tap(); id = outra.dataset.ficha; box.innerHTML = carregando; s.node.querySelector('.sheet')?.scrollTo?.(0, 0); desenhar(); return; }
+    const bt = e.target.closest('[data-beta]');
+    if (bt) {
+      const beta = bt.dataset.beta === '1';
+      if (!beta && !confirmarDuasVezes(bt, 'Toque de novo para tirar')) return;
+      bt.disabled = true;
+      try {
+        await api('POST', `/admin/usuarios/${id}/beta`, { beta });
+        toast(beta ? 'Conta marcada como beta tester.' : 'Marca de beta tester retirada.', { tone: 'ok' });
+        await desenhar(); aoMudar?.();
+      } catch (ex) { toast(ex.message, { tone: 'warn', ms: 4000 }); bt.disabled = false; }
+      return;
+    }
     const sit = e.target.closest('[data-sit]');
     if (sit) {
       const status = sit.dataset.sit;

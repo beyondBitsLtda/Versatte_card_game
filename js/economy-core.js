@@ -9,7 +9,8 @@
 //    foram comprados: só eles abrem coleções paidOnly), lastFreeDay, pity, forceNext, forceCard,
 //    claimed:{prizeId:{code,at}}, stats:{opened,free,premium,cards,spent} }
 // ============================================================
-import { PACKS, RARITIES, RARITY_ORDER, COLLECTION_BY_ID, COLLECTIONS, PRIZES, SHOP, COINS, LEGACY_UIDS, FREE_BONUS } from './data.js';
+import { PACKS, RARITIES, RARITY_ORDER, COLLECTION_BY_ID, COLLECTIONS, PRIZES, SHOP, LEGACY_UIDS, FREE_BONUS } from './data.js';
+import { emBeta, colecaoNoModo, precoMoedas, moedasBoasVindas, cartaValePremio, MSG_BETA } from './modo.js';
 
 export class EconomyError extends Error {
   constructor(code, message) { super(message || code); this.code = code; }
@@ -48,7 +49,7 @@ export function normalizeProfile(p = {}) {
 
 /** Perfil inicial de uma conta nova (bônus de boas-vindas). */
 export function newProfile() {
-  return normalizeProfile({ premiumPacks: 1, coins: COINS.welcome });
+  return normalizeProfile({ premiumPacks: 1, coins: moedasBoasVindas() });   // beta tester: moedas em dobro
 }
 
 /** CPF válido: 11 dígitos, não repetidos, com os dois dígitos verificadores corretos (aceita com ou sem máscara). */
@@ -110,8 +111,9 @@ export function rollPack(collectionId, type, opts = {}) {
   });
   // pacote diário grátis: com FREE_BONUS.chance, a última carta vem da coleção DOOMSDAY
   // (raridade pelas chances do próprio pacote grátis). A coleção em si continua só premium.
+  // (no beta tester a DOOMSDAY fica de fora, e o bônus junto)
   const bonusCol = COLLECTION_BY_ID[FREE_BONUS.collection];
-  if (type === 'free' && bonusCol && collectionId !== bonusCol.id && rng() < FREE_BONUS.chance) {
+  if (type === 'free' && bonusCol && collectionId !== bonusCol.id && colecaoNoModo(bonusCol.id) && rng() < FREE_BONUS.chance) {
     const rarity = pickRarity(pack.slots[last], rng);
     const pool = bonusCol.cards.filter(c => c.rarity === rarity);
     if (pool.length) cards[last] = pickFrom(pool, rng);
@@ -157,6 +159,7 @@ export function applyOpenPack(p, collectionId, type, { today = dayKeyBR(), now =
   normalizeProfile(p);
   const col = COLLECTION_BY_ID[collectionId];
   if (!col || !PACKS[type]) throw new EconomyError('colecao', 'Coleção ou pacote inválido');
+  if (!colecaoNoModo(collectionId)) throw new EconomyError('fora-do-beta', MSG_BETA.colecao);
   if (col.premiumOnly && (type === 'free' || type === 'basico')) throw new EconomyError('so-premium', 'Esta coleção só sai em pacotes premium ou lendários');
   if (type === 'free') {
     if (p.lastFreeDay === today) throw new EconomyError('gratis-usado', 'Pacote diário já aberto hoje');
@@ -195,15 +198,17 @@ export function applyExchange(p, type) {
   normalizeProfile(p);
   const offer = SHOP.coinOffers.find(o => o.type === type);
   if (!offer) throw new EconomyError('oferta', 'Oferta inválida');
-  if (p.coins < offer.price) throw new EconomyError('sem-moedas', 'Moedas insuficientes');
-  p.coins -= offer.price;
+  const price = precoMoedas(type);                 // beta tester: pela metade
+  if (p.coins < price) throw new EconomyError('sem-moedas', 'Moedas insuficientes');
+  p.coins -= price;
   if (type === 'premium') p.premiumPacks += 1; else p.inv[type] = (p.inv[type] || 0) + 1;
-  return offer;
+  return { ...offer, price };
 }
 
 /** Compra simulada (modo offline/demonstração, ou servidor sem pagamentos configurados). */
 export function applyPurchase(p, offerId) {
   normalizeProfile(p);
+  if (emBeta()) throw new EconomyError('beta', MSG_BETA.compras);
   const o = SHOP.offers.find(x => x.id === offerId);
   if (!o) throw new EconomyError('oferta', 'Oferta inválida');
   addPaidPacks(p, 'premium', o.packs + (o.bonus || 0));
@@ -274,21 +279,27 @@ export function ageOn(birth, today = dayKeyBR()) {
   return age >= 0 && age <= 120 ? age : null;
 }
 
-export function progressOf(p, collectionId) {
+/**
+ * Progresso na coleção. premio: true conta só as cartas que valem para os prêmios
+ * (as conseguidas só durante o beta tester ficam de fora).
+ */
+export function progressOf(p, collectionId, { premio = false } = {}) {
   const col = COLLECTION_BY_ID[collectionId];
-  const have = col.cards.filter(c => countOf(p, c.uid) > 0).length;
+  const have = col.cards.filter(c => (premio ? cartaValePremio(p.owned[c.uid]) : countOf(p, c.uid) > 0)).length;
   return { have, total: col.cards.length, pct: have / col.cards.length };
 }
 
 export function prizeStatusOf(p, prize) {
   if (p.claimed[prize.id]) return 'claimed';
-  if (prize.collection === null) return COLLECTIONS.every(c => progressOf(p, c.id).pct >= 1) ? 'ready' : 'locked';
-  return progressOf(p, prize.collection).pct >= prize.at ? 'ready' : 'locked';
+  if (emBeta()) return 'locked';                   // beta tester: sem prêmios
+  if (prize.collection === null) return COLLECTIONS.every(c => progressOf(p, c.id, { premio: true }).pct >= 1) ? 'ready' : 'locked';
+  return progressOf(p, prize.collection, { premio: true }).pct >= prize.at ? 'ready' : 'locked';
 }
 
 /** Resgata um prêmio se a coleção já chegou no marco. */
 export function applyClaim(p, prizeId, { now = Date.now(), rng = Math.random } = {}) {
   normalizeProfile(p);
+  if (emBeta()) throw new EconomyError('beta', MSG_BETA.premios);
   const prize = PRIZES.find(x => x.id === prizeId);
   if (!prize) throw new EconomyError('premio', 'Prêmio inválido');
   if (prizeStatusOf(p, prize) !== 'ready') throw new EconomyError('premio-bloqueado', 'Prêmio ainda não liberado');

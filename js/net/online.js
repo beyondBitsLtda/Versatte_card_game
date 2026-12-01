@@ -11,6 +11,7 @@
 import { API_URLS, POLL_MS } from '../config.js';
 import { state, save, onChange, useStorage } from '../state.js';
 import { migrateOwned } from '../economy-core.js';
+import { definirModo, modoAtual } from '../modo.js';
 
 const SESSION_KEY = 'versatte-sessao';
 const BLOQUEIO_KEY = 'versatte-bloqueio';
@@ -37,6 +38,31 @@ export function setAdult() {
 
 export class ApiError extends Error {
   constructor(status, code, message) { super(message || code); this.status = status; this.code = code; }
+}
+
+// ---------------- modo da aplicação (normal ou beta tester) ----------------
+// o último modo conhecido fica neste aparelho (a primeira tela já abre no modo certo);
+// o servidor manda o modo em toda resposta (cabeçalho x-versatte-modo) e em GET /config
+const MODO_APP_KEY = 'versatte-app-modo';
+let modoConhecido = false;          // este aparelho já sabia o modo? (no primeiro acesso a troca não é novidade: sem aviso)
+try {
+  const salvo = JSON.parse(localStorage.getItem(MODO_APP_KEY) || 'null');
+  if (salvo) { definirModo(salvo); modoConhecido = true; }
+} catch { /* sem armazenamento */ }
+function guardarModo(c) {
+  if (!c) return;
+  const mudou = definirModo(c), avisar = modoConhecido;
+  modoConhecido = true;
+  try { localStorage.setItem(MODO_APP_KEY, JSON.stringify({ modo: c.modo, periodos: c.periodos || [] })); } catch { /* sem armazenamento */ }
+  if (mudou) dispatchEvent(new CustomEvent('versatte:modo', { detail: { modo: modoAtual(), avisar } }));
+}
+let buscandoModo = null;
+/** Busca o modo no servidor (sem login). Se mudou, avisa o app (evento versatte:modo) para redesenhar. */
+export function atualizarModo() {
+  buscandoModo ||= fetchApi('/config', { cache: 'no-store' })
+    .then(r => (r.ok ? r.json() : null)).then(guardarModo).catch(() => {})
+    .finally(() => { buscandoModo = null; });
+  return buscandoModo;
 }
 
 // endereço que respondeu por último (o domínio próprio ou o reserva *.workers.dev)
@@ -71,6 +97,8 @@ export async function api(method, path, body) {
     throw new ApiError(0, 'rede', 'Sem conexão com o servidor do Versatte. Confira a internet e tente de novo.');
   }
   const data = await r.json().catch(() => ({}));
+  const modo = r.headers.get('x-versatte-modo');
+  if (modo && modo !== modoAtual()) atualizarModo();      // o administrador trocou o modo da aplicação
   if (!r.ok) {
     if (r.status === 401 && session && path !== '/auth/entrar') { logout(); location.reload(); }
     // conta suspensa ou banida pelo administrador: sai e mostra o motivo na tela de entrada
@@ -164,6 +192,7 @@ export async function refreshProfile() {
   const r = await api('GET', '/eu');
   session.usuario = r.usuario;
   payments = !!r.pagamentos;
+  guardarModo(r.modo);
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   applyProfile(r.perfil, { clube: true });
   return r;

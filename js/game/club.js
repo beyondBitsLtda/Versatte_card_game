@@ -23,13 +23,15 @@ import { rewardE } from '../net/economy.js';
 import { isDesk } from '../desktop.js';
 import { confetti, burst, sfx, haptic, coinFly } from '../fx.js';
 import { icon, esc, el, sheet, overlay, toast } from '../ui.js';
+import { cartaNoModo, colecaoNoModo, multMoedas } from '../modo.js';
 
 // ------------------------------------------------------------
 //  Cartas por tipo: próprias e emprestáveis (do baralho)
 // ------------------------------------------------------------
 const isOwned = u => ownedCount(u) > 0;
 const owned = c => isOwned(c.uid);
-const ofKind = k => ALL_CARDS.filter(c => c.kind === k);
+const ofKind = k => ALL_CARDS.filter(c => c.kind === k && cartaNoModo(c));   // beta tester: sem mascotes (nem os heróis da DOOMSDAY)
+const comMascote = () => colecaoNoModo('mascotes');
 export const myCrests = () => ofKind('team').filter(owned);
 export const myStadiums = () => ofKind('stadium').filter(owned);
 export const myMascots = () => ofKind('mascot').filter(owned);
@@ -114,7 +116,7 @@ export function clubView(app) {
         <h2>${esc(club.name)}</h2>
         <div class="cl-tags">
           <span>${icon.home} ${esc(stadium ? stadium.name : 'Estádio Municipal')} <b>+${me.mando}</b>${L.stadium ? loanTag : ''}</span>
-          <span>${mascot ? `${mascot.emoji} ${esc(mascot.name)}${L.mascot ? loanTag : ''}` : 'Sem mascote'}</span>
+          ${comMascote() ? `<span>${mascot ? `${mascot.emoji} ${esc(mascot.name)}${L.mascot ? loanTag : ''}` : 'Sem mascote'}</span>` : ''}
           <span>${icon.album} ${club.formation}</span>
         </div>
       </div>
@@ -350,12 +352,12 @@ function introView(app) {
       <p>Monte seu time com as cartas que você conquistou e dispute a <b>Liga Versatte</b>. Cada partida rende <b>moedas</b> para trocar por pacotes.</p>
     </div>
     <div class="reqs">
-      ${row('🛡️', 'Escudo', n.crest, 1, 'Uma carta da coleção Clubes vira o escudo e as cores do seu time')}
+      ${row('🛡️', 'Escudo', n.crest, 1, 'Uma carta da coleção Escudos do Brasil vira o escudo e as cores do seu time')}
       ${row('🏟️', 'Estádio', n.stadium, 1, 'Dá bônus de mando nos jogos em casa')}
-      ${row('🐾', 'Mascote', n.mascot, 1, 'Dá uma habilidade especial ao time')}
-      ${row('👟', 'Jogadores', n.player, 10, '5 titulares e 5 reservas da coleção Jogadores')}
+      ${comMascote() ? row('🐾', 'Mascote', n.mascot, 1, 'Dá uma habilidade especial ao time') : ''}
+      ${row('👟', 'Jogadores', n.player, 10, '5 titulares e 5 reservas da coleção Craques do Brasil')}
     </div>
-    <div class="loan-info">${icon.swipe}<span><b>Faltou carta?</b> Pegue emprestado do baralho: escudo, estádio e mascote com efeito reduzido, e até ${LOAN.maxPlayers} vagas de jogador — <b>sorteado a cada partida</b>, rendendo ${Math.round(LOAN.player * 100)}%.</span></div>
+    <div class="loan-info">${icon.swipe}<span><b>Faltou carta?</b> Pegue emprestado do baralho: ${comMascote() ? 'escudo, estádio e mascote' : 'escudo e estádio'} com efeito reduzido, e até ${LOAN.maxPlayers} vagas de jogador — <b>sorteado a cada partida</b>, rendendo ${Math.round(LOAN.player * 100)}%.</span></div>
     <button class="btn primary big wide" data-act="create">${icon.sparkle} Criar meu clube</button>
   </section>`);
   node.querySelector('[data-act="create"]').addEventListener('click', () => { sfx.tap(); openIdentity(app, true); });
@@ -409,7 +411,7 @@ function openIdentity(app, creating) {
       <label class="fld small"><span>Sigla</span><input name="abbr" maxlength="3" value="${esc(c.abbr || 'VFC')}"></label>
       ${picker('crest', 'Escudo', 'team', myCrests(), 'Escudo Versatte', 'padrão · moral +0')}
       ${picker('stadium', 'Estádio', 'stadium', myStadiums(), 'Estádio Municipal', 'mando +1')}
-      ${picker('mascot', 'Mascote', 'mascot', myMascots(), 'Sem mascote', 'sem habilidade')}
+      ${comMascote() ? picker('mascot', 'Mascote', 'mascot', myMascots(), 'Sem mascote', 'sem habilidade') : ''}
       <button class="btn primary big wide" data-save>${creating ? 'Fundar clube' : 'Salvar'}</button>
     </div>`, 'detail-ov ident-ov');
   const node = ov.node;
@@ -737,6 +739,15 @@ export function settlePendingMatch() {
   return p;
 }
 
+/** Junta à recompensa o que de fato entrou: bônus do beta tester e corte do limite diário. */
+function creditado(reward, got, rotuloLimite = 'Limite diário de recompensas') {
+  if (got.bonus > 0) reward.lines.push([`Bônus beta tester (moedas ×${multMoedas()})`, got.bonus]);
+  const esperado = reward.coins + (got.bonus || 0);
+  if (got.limited && got.coins !== esperado) reward.lines.push([rotuloLimite, got.coins - esperado]);
+  reward.coins = got.coins;
+  if (reward.pack && !got.pack) reward.pack = null;              // o servidor não deu o pacote (limite do dia)
+}
+
 async function playCompRound(app) {
   const comp = state.comp;
   const m = comp && nextUserMatch(comp);
@@ -774,10 +785,7 @@ async function playCompRound(app) {
     }
     save();
     // moedas: offline vão direto; online o servidor credita (com limites anti-trapaça)
-    if (reward.coins || reward.pack) {
-      const got = await rewardE(reward.coins, reward.pack, 'partida');
-      if (got.limited) { reward.lines.push(['Limite diário de recompensas', got.coins - reward.coins]); reward.coins = got.coins; reward.pack = got.pack; }
-    }
+    if (reward.coins || reward.pack) creditado(reward, await rewardE(reward.coins, reward.pack, 'partida'));
     const after = comp.done || comp.userOut ? '' : nextUserMatch(comp)?.stage;
     statusLine = res.champion ? `<div class="rw-pos big">🏆 <b>Campeão da ${esc(def.name)}!</b></div>`
       : res.eliminated ? `<div class="rw-pos out">Fim da campanha · <b>${esc(compReward(comp).label)}</b></div>`
@@ -826,8 +834,7 @@ async function playFriendly(app) {
     const full = matchReward(gf, ga, outcome, 0);
     const coins = Math.round(full.coins * COINS.friendly);
     reward = { coins, lines: [...full.lines, ['Amistoso (metade)', coins - full.coins]], pack: null };
-    const got = await rewardE(coins, null, 'amistoso');
-    if (got.limited) { reward.lines.push(['Limite de recompensas', got.coins - coins]); reward.coins = got.coins; }
+    creditado(reward, await rewardE(coins, null, 'amistoso'), 'Limite de recompensas');
   };
   await (mode === 'texto' ? playTextMatch : playMatch)({
     src, onFinish, context: { title: 'Amistoso', subtitle: 'Modo Clube' }, onResultHtml: () => (reward ? rewardHtml(reward) : ''),

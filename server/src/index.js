@@ -13,7 +13,8 @@ import {
   normalizeProfile, newProfile, applyOpenPack, applyExchange, applyPurchase, applyClaim, dayKeyBR, EconomyError, addCardTo,
   paidOffer, applyPaidOrder, revertPaidOrder, ageOn, cpfValido, prizeStatusOf, addPaidPacks,
 } from '../../js/economy-core.js';
-import { ALL_CARDS, COLLECTION_BY_ID, RARITIES, MIN_AGE, SHOP, PRIZES } from '../../js/data.js';
+import { ALL_CARDS, CARD_BY_UID, COLLECTION_BY_ID, RARITIES, MIN_AGE, SHOP, PRIZES } from '../../js/data.js';
+import { definirModo, emBeta, modoAtual, periodosBeta, multMoedas, cartaNoModo, MSG_BETA } from '../../js/modo.js';
 import { HttpError, erro } from './erros.js';
 import { pagamentosAtivos, criarLink, conferir, urlInfinitePay } from './pagamentos.js';
 import {
@@ -32,6 +33,7 @@ function cors(env, req) {
     'access-control-allow-methods': 'GET,POST,PUT,OPTIONS',
     'access-control-allow-headers': 'content-type,authorization',
     'access-control-max-age': '86400',
+    'access-control-expose-headers': 'x-versatte-modo',
     vary: 'origin',
   };
 }
@@ -106,6 +108,18 @@ function barrar(s) {
   if (s.status === 'banido') erro(403, 'banido', `Esta conta foi banida do Versatte Cards.${motivo}`);
   if (s.status === 'suspenso') erro(403, 'suspenso', `Esta conta está suspensa${s.ate ? ` até ${dataHoraBR(s.ate)}` : ''}.${motivo}`);
 }
+
+// ---------------- modo da aplicação (normal ou beta tester) ----------------
+// lido do banco e guardado por 30 s em cada instância do Worker; quem troca o modo
+// (painel do administrador) atualiza na hora a instância que atendeu
+const MODO_MS = 30 * 1000;
+let modoLidoEm = 0;
+async function carregarModo(db) {
+  if (Date.now() - modoLidoEm < MODO_MS) return;
+  try { definirModo(await db.rpc('versatte_config_modo')); modoLidoEm = Date.now(); }
+  catch (e) { console.error('[modo]', e.message); modoLidoEm = Date.now() - MODO_MS + 5000; }   // banco sem a migração 006: segue no modo atual e tenta de novo em 5 s
+}
+const modoPublico = () => ({ modo: modoAtual(), periodos: periodosBeta() });
 
 // ---------------- perfil (concorrência otimista) ----------------
 async function lerPerfil(db, uid) {
@@ -209,7 +223,8 @@ function limitesDoDia(d, today) {
 /** Credita moedas de partida/torneio dentro do teto diário. Devolve quanto entrou. */
 function moedasNoTeto(d, moedas, today) {
   const L = limitesDoDia(d, today);
-  const m = Math.max(0, Math.min(Math.floor(+moedas || 0), LIMITES.diaMoedas - L.moedas));
+  const teto = LIMITES.diaMoedas * multMoedas();                    // beta tester: teto em dobro, como as moedas
+  const m = Math.max(0, Math.min(Math.floor(+moedas || 0), teto - L.moedas));
   d.coins += m; L.moedas += m;
   return m;
 }
@@ -218,12 +233,14 @@ function aplicarRecompensa(d, { moedas, pacote, motivo }, today, now) {
   if (!lim) erro(400, 'motivo', 'Motivo inválido');
   const L = limitesDoDia(d, today);
   if (lim.intervaloMs && now - (L.ultimo || 0) < lim.intervaloMs) erro(429, 'rapido', 'Partidas rápidas demais para recompensa');
-  const m = moedasNoTeto(d, Math.min(Math.floor(+moedas || 0), lim.maxMoedas), today);
+  // beta tester: o app manda as moedas normais da partida e o servidor dobra (o bônus volta separado para a tela)
+  const base = Math.min(Math.floor(+moedas || 0), lim.maxMoedas), pedido = base * multMoedas();
+  const m = moedasNoTeto(d, pedido, today);
   let pack = null;
   if (pacote && ['basico', 'premium', 'lendario'].includes(pacote) && motivo !== 'amistoso' && L.pacotes < LIMITES.diaPacotes) pack = pacote;
   if (pack) { if (pack === 'premium') d.premiumPacks++; else d.inv[pack] = (d.inv[pack] || 0) + 1; L.pacotes++; }
   if (motivo !== 'campeonato') L.ultimo = now;
-  return { moedas: m, pacote: pack, limitado: m < (+moedas || 0) };
+  return { moedas: m, pacote: pack, limitado: m < Math.floor(+moedas || 0) * multMoedas(), bonus: pedido - base };
 }
 
 // ---------------- prêmio físico: 1 por CPF em cada coleção ----------------
@@ -288,7 +305,10 @@ async function rotear(req, env, db, url, bg) {
     p_usuario: uid, p_tipo: tipo, p_detalhe: detalhe, p_ip: acesso ? ip : null, p_aparelho: acesso ? aparelhoDe(req) : null,
   }));
 
-  if (path === '/saude') return { ok: true, servico: 'versatte-api', hora: new Date().toISOString(), pagamentos: pagamentosAtivos(env) };
+  await carregarModo(db);
+  if (path === '/saude') return { ok: true, servico: 'versatte-api', hora: new Date().toISOString(), pagamentos: pagamentosAtivos(env), modo: modoAtual() };
+  // modo da aplicação (sem login: a tela de entrada e o modo offline também seguem o beta)
+  if (m === 'GET' && path === '/config') return modoPublico();
 
   // ---------------- aviso de pagamento da InfinitePay (sem login) ----------------
   // O aviso não é assinado: só serve para dizer "confira este pedido". Quem decide é o payment_check.
@@ -324,7 +344,9 @@ async function rotear(req, env, db, url, bg) {
     await db.rpc('versatte_usuario_maioridade', { p_id: u.id });
     // e-mails da lista de administradores (segredo VERSATTE_ADMINS) já nascem administradores
     if (!u.admin && emailsAdmin(env).includes(email)) { await db.rpc('versatte_usuario_admin', { p_id: u.id, p_admin: true }); u.admin = true; }
-    reg(u.id, 'cadastro', {}, true);
+    // conta criada com o beta tester ligado já nasce beta tester (benefícios futuros)
+    if (emBeta()) { await db.rpc('versatte_usuario_beta', { p_id: u.id, p_beta: true, p_por: null }); u.beta = true; }
+    reg(u.id, 'cadastro', emBeta() ? { beta: true } : {}, true);
     return { token: await criarToken(u, env.VERSATTE_SESSAO_SECRET), usuario: { ...u, maior: true } };
   }
   if (m === 'POST' && path === '/auth/entrar') {
@@ -358,7 +380,8 @@ async function rotear(req, env, db, url, bg) {
     if (!usuario) erro(401, 'sessao', 'Conta não encontrada');
     reg(me, 'acesso', {}, true);     // app aberto com a sessão salva (no máximo 1 a cada 30 min)
     usuario.maior = await db.rpc('versatte_usuario_maior', { p_id: me });
-    return { usuario, perfil: publicoPerfil(await lerPerfil(db, me)), hoje: today, pagamentos: pagamentosAtivos(env) };
+    usuario.beta = !!sit.beta;
+    return { usuario, perfil: publicoPerfil(await lerPerfil(db, me)), hoje: today, pagamentos: pagamentosAtivos(env) && !emBeta(), modo: modoPublico() };
   }
   // contas criadas antes da regra de 18+ confirmam a idade aqui (a data não é guardada)
   if (m === 'POST' && path === '/eu/maioridade') {
@@ -372,6 +395,7 @@ async function rotear(req, env, db, url, bg) {
 
   // ---------------- compras com dinheiro (InfinitePay) ----------------
   if (m === 'POST' && path === '/pagamento/criar') {
+    if (emBeta()) erro(403, 'beta', MSG_BETA.compras);
     if (!pagamentosAtivos(env)) erro(503, 'pagamentos-desligados', 'As compras com dinheiro ainda não estão disponíveis.');
     limitar(me, 'pedido', 10, 10 * 60 * 1000);
     if (!await db.rpc('versatte_usuario_maior', { p_id: me })) erro(403, 'idade', `Confirme que você tem ${MIN_AGE} anos ou mais para comprar.`);
@@ -459,6 +483,20 @@ async function rotear(req, env, db, url, bg) {
         p_antes: antes > 0 ? antes : null, p_limite: Math.min(200, Math.max(1, +q.get('limite') || 60)),
       });
     }
+    // modo da aplicação: normal ou beta tester (vale para todo mundo em até 30 s)
+    if (m === 'POST' && path === '/admin/modo') {
+      if (!['normal', 'beta'].includes(body.modo)) erro(400, 'modo', 'Modo inválido');
+      const c = await db.rpc('versatte_admin_modo', { p_modo: body.modo, p_por: me });
+      definirModo(c); modoLidoEm = Date.now();
+      return c;
+    }
+    // marca ou desmarca uma conta como beta tester
+    if (m === 'POST' && (mp = path.match(/^\/admin\/usuarios\/([0-9a-f-]{36})\/beta$/i))) {
+      const r = await db.rpc('versatte_usuario_beta', { p_id: mp[1].toLowerCase(), p_beta: !!body.beta, p_por: me });
+      if (!r) erro(404, 'conta', 'Conta não encontrada');
+      situacoes.delete(mp[1].toLowerCase());
+      return r;
+    }
     // suspender (1 a 365 dias), banir ou reativar; nunca a própria conta nem outro administrador
     if (m === 'POST' && (mp = path.match(/^\/admin\/usuarios\/([0-9a-f-]{36})\/situacao$/i))) {
       const alvo = mp[1].toLowerCase(), status = body.status, motivo = texto(body.motivo, 300);
@@ -491,6 +529,7 @@ async function rotear(req, env, db, url, bg) {
   }
   if (m === 'POST' && path === '/loja/comprar') {
     // compra SIMULADA: só vale enquanto a InfinitePay não estiver configurada (protótipo/demonstração)
+    if (emBeta()) erro(403, 'beta', MSG_BETA.compras);
     if (pagamentosAtivos(env)) erro(410, 'use-checkout', 'As compras agora são pagas pela InfinitePay. Atualize o app.');
     const { perfil } = await mudarPerfil(db, me, d => {
       const n = (d.limites?.compras?.[today]) || 0;
@@ -502,6 +541,7 @@ async function rotear(req, env, db, url, bg) {
     return { perfil: publicoPerfil(perfil) };
   }
   if (m === 'POST' && path === '/premio/resgatar') {
+    if (emBeta()) erro(403, 'beta', MSG_BETA.premios);          // antes de reservar o CPF
     const premio = PRIZES.find(x => x.id === body.premio);
     if (premio?.physical) await reservarCpf(db, env, me, premio, body.cpf);
     const { out, perfil } = await mudarPerfil(db, me, d => applyClaim(d, body.premio, { now }));
@@ -587,6 +627,7 @@ async function rotear(req, env, db, url, bg) {
       const tem = p.dados.owned[it.uid]?.n || 0;
       naMesa[it.uid] = (naMesa[it.uid] || 0) + n;
       if (tem < naMesa[it.uid]) erro(400, 'carta', 'Você não tem essa carta');
+      if (!cartaNoModo(CARD_BY_UID[it.uid])) erro(400, 'fora-do-beta', MSG_BETA.colecao);
       // regra v4: só cartas repetidas entram em troca (fica sempre 1 cópia na conta)
       if (tem - naMesa[it.uid] < 1) erro(400, 'repetida', 'Só cartas repetidas entram em troca: você fica sempre com 1 cópia.');
       oferta.push({ uid: it.uid, n });
@@ -934,7 +975,8 @@ async function premiarTorneio(db, t) {
   for (const h of t.participantes.filter(p => p.tipo === 'humano')) {
     const champ = h.id === t.campeao, vice = h.id === t.vice;
     await mudarPerfil(db, h.id, d => {
-      moedasNoTeto(d, champ ? ONLINE_REWARDS.cupChampion : vice ? ONLINE_REWARDS.cupVice : ONLINE_REWARDS.cupPart, today);   // regra v4: no teto diário
+      // regra v4: no teto diário; beta tester: em dobro
+      moedasNoTeto(d, (champ ? ONLINE_REWARDS.cupChampion : vice ? ONLINE_REWARDS.cupVice : ONLINE_REWARDS.cupPart) * multMoedas(), today);
       if (champ) { d.premiumPacks++; d.onlineTrophies = (d.onlineTrophies || 0) + 1; }
     });
   }
@@ -963,6 +1005,7 @@ export default {
       const todas = Promise.all(tarefas);
       if (ctx?.waitUntil) ctx.waitUntil(todas); else await todas;      // dev/testes (Node): espera, para o teste ver o evento
     }
+    res.headers.set('x-versatte-modo', modoAtual());                   // o app percebe a troca de modo em qualquer resposta
     return res;
   },
 };

@@ -10,6 +10,7 @@ import {
   userTeam, aiTeam, drawLoans, simulateMatch, penaltyShootout, mulberry32,
   createSim, resumeSim, simTo, simSubstitute, simResult, forfeitResult, MAX_SUBS,
 } from './engine.js';
+import { multMoedas } from '../modo.js';
 
 export const ONLINE_REWARDS = { win: 20, draw: 8, loss: 4, goal: 2, cupChampion: 250, cupPack: 'premium', cupVice: 100, cupPart: 30 };
 
@@ -156,7 +157,9 @@ export function onlineReward(result, side) {
   if (out === 'draw' && result.shootout) out = result.shootout.winner === side ? 'win' : 'loss';
   const lines = [[{ win: 'Vitória online', draw: 'Empate online', loss: 'Participação online' }[out], ONLINE_REWARDS[out]]];
   if (gf) lines.push([`${gf} gol(s)`, gf * ONLINE_REWARDS.goal]);
-  return { outcome: out, coins: lines.reduce((t, [, v]) => t + v, 0), lines };
+  const base = lines.reduce((t, [, v]) => t + v, 0), mult = multMoedas();
+  if (mult > 1 && base) lines.push([`Bônus beta tester (moedas ×${mult})`, base * (mult - 1)]);
+  return { outcome: out, coins: base * mult, lines };
 }
 
 // ------------------------------------------------------------

@@ -3,7 +3,8 @@
 //  amistoso online e torneio online (tudo validado no servidor).
 //  Tempo real por consulta periódica (polling) à caixa de entrada.
 // ============================================================
-import { CARD_BY_UID, ALL_CARDS, RARITIES, COLLECTIONS } from '../data.js';
+import { CARD_BY_UID, ALL_CARDS, RARITIES } from '../data.js';
+import { cartaNoModo, colecoesDoModo } from '../modo.js';
 import { state } from '../state.js';
 import { cardHTML, lazyCards } from '../cards.js';
 import { api, me, isOnline, onInbox, getInbox, pollNow, pollFastMode, applyProfile, refreshProfile, syncClubNow } from '../net/online.js';
@@ -393,7 +394,7 @@ export async function openTrade(id) {
     const M = mine(), T = theirs();
     if (!dirty) myOffer = M.offer.map(o => ({ ...o }));
     // regra v4: só cartas repetidas entram em troca; a conta fica sempre com 1 cópia
-    const cards = ALL_CARDS.filter(c => livres(c.uid) > 0 && (filter === 'all' || c.collection === filter))
+    const cards = ALL_CARDS.filter(c => livres(c.uid) > 0 && cartaNoModo(c) && (filter === 'all' || c.collection === filter))   // beta tester: sem as coleções que ficaram de fora
       .sort((a, b) => RARITIES[b.rarity].order - RARITIES[a.rarity].order);
     const empty = !myOffer.length && !T.offer.length;
     root.innerHTML = `
@@ -417,7 +418,7 @@ export async function openTrade(id) {
       </div>
       <div class="section-head"><h3>Suas repetidas</h3><span class="muted">${isDesk() ? 'clique' : 'toque'} para oferecer · você fica sempre com 1 cópia</span></div>
       <div class="filters">
-        ${[['all', 'Todas'], ...COLLECTIONS.map(c => [c.id, c.short])].map(([k, l]) => `<button class="chip ${filter === k ? 'on' : ''}" data-filtro="${k}">${esc(l)}</button>`).join('')}
+        ${[['all', 'Todas'], ...colecoesDoModo().map(c => [c.id, c.short])].map(([k, l]) => `<button class="chip ${filter === k ? 'on' : ''}" data-filtro="${k}">${esc(l)}</button>`).join('')}
       </div>
       <div class="album-grid tr-mine">
         ${cards.map(c => {

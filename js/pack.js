@@ -1,6 +1,7 @@
 // Pacote 3D (CSS 3D) + sequência de abertura estilo TCG.
 import { COLLECTION_BY_ID, RARITIES, PACK_STYLE } from './data.js';
 import { state, progress, readyPrizes, freeAvailable, totalPacks } from './state.js';
+import { emBeta } from './modo.js';
 import { openPackE } from './net/economy.js';
 import { toast } from './ui.js';
 import { isDesk } from './desktop.js';
@@ -269,7 +270,7 @@ export async function startOpening(collectionId, type, { onDone } = {}) {
             ${icon.gift}<div><b>Prêmio desbloqueado!</b><span>${newPrizes.map(p => esc(p.title)).join(' · ')}</span></div>${icon.arrow}
           </button>` : ''}
         <div class="sum-actions">
-          ${canAgain ? `<button class="btn primary" data-again>Abrir outro</button>` : `<button class="btn primary" data-go="shop">Comprar pacotes</button>`}
+          ${canAgain ? `<button class="btn primary" data-again>Abrir outro</button>` : `<button class="btn primary" data-go="shop">${emBeta() ? 'Trocar moedas' : 'Comprar pacotes'}</button>`}
           <button class="btn ghost" data-go="album">Ver no álbum</button>
         </div>
         <button class="link-btn" data-close-open>Fechar</button>

@@ -2,7 +2,8 @@
 import { COLLECTIONS, COLLECTION_BY_ID, CARD_BY_UID, RARITIES, RARITY_ORDER, PRIZES, SHOP, PACKS, UPCOMING, ALL_CARDS, POSITIONS, CREST_MORAL, PACK_TYPES, PACK_STYLE, COINS, MIN_AGE, FREE_BONUS } from './data.js';
 import { ageOn, dayKeyBR, cpfValido } from './economy-core.js';
 import { openCheckout, realPayments, fillOrders, markAdultDevice } from './pagamento.js';
-import { state, save, progress, ownedCount, freeAvailable, msToNextFree, prizeStatus, claimPrize, packCount, packCountFor, addPacks, totalPacks } from './state.js';
+import { state, save, progress, prizeProgress, ownedCount, freeAvailable, msToNextFree, prizeStatus, claimPrize, packCount, packCountFor, addPacks, totalPacks } from './state.js';
+import { emBeta, colecaoNoModo, colecoesDoModo, cartaNoModo, precoMoedas, multMoedas, moedasBoasVindas } from './modo.js';
 import { cardHTML, slotHTML, rarityTag, gem, abilityText, lazyCards } from './cards.js';
 import { packHTML } from './pack.js';
 import { packOdds } from './gacha.js';
@@ -26,8 +27,9 @@ const lazyGrid = node => { const lz = lazyCards(node, ownedSm, { root: document.
 export function homeView(app) {
   const free = freeAvailable();
   const firstName = esc((state.user?.name || 'Colecionador').split(' ')[0]);
-  const startIdx = Math.max(0, COLLECTIONS.findIndex(c => c.id === state.lastCollection));
-  const ready = PRIZES.filter(p => prizeStatus(p) === 'ready');
+  const cols = colecoesDoModo();                  // beta tester: sem DOOMSDAY e Mascotes
+  const startIdx = Math.max(0, cols.findIndex(c => c.id === state.lastCollection));
+  const ready = PRIZES.filter(p => prizeStatus(p) === 'ready');   // beta tester: nenhum
 
   const node = el(`
   <section class="view home">
@@ -44,7 +46,7 @@ export function homeView(app) {
     </div>
 
     <div class="pack-carousel" tabindex="0" aria-label="Escolha a coleção">
-      ${COLLECTIONS.map(c => {
+      ${cols.map(c => {
         const pr = progress(c.id);
         return `
         <div class="pack-slide" data-col="${c.id}" style="--glow:${c.theme.glow}">
@@ -57,7 +59,7 @@ export function homeView(app) {
         </div>`;
       }).join('')}
     </div>
-    <div class="dots">${COLLECTIONS.map((c, i) => `<i class="${i === startIdx ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="dots">${cols.map((c, i) => `<i class="${i === startIdx ? 'on' : ''}"></i>`).join('')}</div>
     ${carNavHtml('pacote')}
 
     <div class="cta-row">
@@ -71,6 +73,11 @@ export function homeView(app) {
    </div>
 
    <div class="home-more">
+    ${emBeta() ? `
+      <div class="beta-note">
+        <span class="beta-tag">Beta</span>
+        <div><b>Você está no beta tester</b><span>Moedas das partidas em dobro e pacotes pela metade na Loja. Obrigado por testar!</span></div>
+      </div>` : ''}
     <button class="club-banner" data-act="jogar">
       <span class="cb-ball">⚽</span>
       <div><b>Modo Clube</b><span>${state.club ? `${esc(state.club.name)} · Liga, Copa e Supercopa` : 'Monte seu time com suas cartas e dispute campeonatos'}</span></div>
@@ -84,15 +91,16 @@ export function homeView(app) {
 
     <div class="section-head"><h3>Suas coleções</h3><button class="link-btn" data-act="album">Ver álbum</button></div>
     <div class="col-list">
-      ${COLLECTIONS.map(c => {
+      ${cols.map(c => {
         const pr = progress(c.id);
         const next = PRIZES.find(p => p.collection === c.id && prizeStatus(p) === 'locked');
+        const extra = emBeta() ? (pr.pct >= 1 ? ' · coleção completa!' : '') : next ? ` · próximo prêmio: ${esc(next.title)}` : ' · coleção completa!';
         return `
         <button class="col-row" data-col-open="${c.id}" style="--glow:${c.theme.glow};--c2:${c.theme.c2}">
           <div class="ring" style="--p:${pr.pct}"><span>${Math.round(pr.pct * 100)}%</span></div>
           <div class="col-row-txt">
             <b>${esc(c.name)}</b>
-            <span>${pr.have} de ${pr.total} cartas${next ? ` · próximo prêmio: ${esc(next.title)}` : ' · coleção completa!'}</span>
+            <span>${pr.have} de ${pr.total} cartas${extra}</span>
           </div>
           ${icon.arrow}
         </button>`;
@@ -109,7 +117,7 @@ export function homeView(app) {
   // carrossel
   const car = node.querySelector('.pack-carousel');
   const dots = node.querySelectorAll('.dots i');
-  let current = COLLECTIONS[startIdx].id;
+  let current = cols[startIdx].id;
   // só o pacote visível fica "vivo" (inclinação e animações). Antes os 8 pacotes animavam o tempo
   // todo, mesmo fora da tela, e a tela inicial ficava a ~10 quadros/s no celular.
   const slides = [...node.querySelectorAll('.pack-slide')];
@@ -129,10 +137,10 @@ export function homeView(app) {
   cleanups.push(() => clearInterval(ticker));
   // a coleção atual é lida da posição do carrossel (não depende só do evento de rolagem)
   const syncCurrent = () => {
-    const i = Math.max(0, Math.min(COLLECTIONS.length - 1, Math.round(car.scrollLeft / (car.clientWidth || 1))));
+    const i = Math.max(0, Math.min(cols.length - 1, Math.round(car.scrollLeft / (car.clientWidth || 1))));
     dots.forEach((d, j) => d.classList.toggle('on', i === j));
     liveSlide(i);
-    const id = COLLECTIONS[i].id;
+    const id = cols[i].id;
     if (id !== current) { current = id; state.lastCollection = id; save(); syncCta(); }
     return current;
   };
@@ -180,6 +188,7 @@ export function homeView(app) {
 // ============================================================
 export function albumView(app) {
   const a = ui.album;
+  if (!colecaoNoModo(a.col)) a.col = colecoesDoModo()[0].id;       // coleção fora do beta tester
   const col = COLLECTION_BY_ID[a.col];
   const pr = progress(col.id);
   let cards = col.cards;
@@ -194,7 +203,7 @@ export function albumView(app) {
       <a href="#/cards" class="">${icon.cards} Minhas cartas</a>
     </div>
     <div class="col-chips">
-      ${COLLECTIONS.map(c => `<button class="cchip ${c.id === a.col ? 'on' : ''}" data-col="${c.id}" style="--glow:${c.theme.glow}">${esc(c.short)}<small>${progress(c.id).have}/${c.cards.length}</small></button>`).join('')}
+      ${colecoesDoModo().map(c => `<button class="cchip ${c.id === a.col ? 'on' : ''}" data-col="${c.id}" style="--glow:${c.theme.glow}">${esc(c.short)}<small>${progress(c.id).have}/${c.cards.length}</small></button>`).join('')}
     </div>
 
     <div class="album-head" style="--glow:${col.theme.glow}">
@@ -244,8 +253,9 @@ export function albumView(app) {
 // ============================================================
 export function cardsView(app) {
   const u = ui.cards;
-  let list = ALL_CARDS.filter(c => ownedCount(c.uid) > 0);
-  const totalCopies = list.reduce((s, c) => s + ownedCount(c.uid), 0);
+  if (u.col !== 'all' && !colecaoNoModo(u.col)) u.col = 'all';
+  let list = ALL_CARDS.filter(c => ownedCount(c.uid) > 0 && cartaNoModo(c));   // beta tester: sem as coleções que ficaram de fora
+  const totalCopies = list.reduce((s, c) => s + ownedCount(c.uid), 0), unicas = list.length;
   if (u.col !== 'all') list = list.filter(c => c.collection === u.col);
   const sorters = {
     rarity: (x, y) => RARITIES[y.rarity].order - RARITIES[x.rarity].order || x.number - y.number,
@@ -268,13 +278,13 @@ export function cardsView(app) {
       </div>
     </div>
     <div class="stat-row">
-      <div><b>${ALL_CARDS.filter(c => ownedCount(c.uid) > 0).length}</b><span>únicas</span></div>
+      <div><b>${unicas}</b><span>únicas</span></div>
       <div><b>${totalCopies}</b><span>no total</span></div>
-      <div><b>${totalCopies - ALL_CARDS.filter(c => ownedCount(c.uid) > 0).length}</b><span>repetidas</span></div>
+      <div><b>${totalCopies - unicas}</b><span>repetidas</span></div>
       <div><b>${state.coins}</b><span>moedas</span></div>
     </div>
     <div class="filters">
-      ${[['all', 'Todas'], ...COLLECTIONS.map(c => [c.id, c.short])].map(([k, l]) => `<button class="chip ${u.col === k ? 'on' : ''}" data-col="${k}">${esc(l)}</button>`).join('')}
+      ${[['all', 'Todas'], ...colecoesDoModo().map(c => [c.id, c.short])].map(([k, l]) => `<button class="chip ${u.col === k ? 'on' : ''}" data-col="${k}">${esc(l)}</button>`).join('')}
       <span class="sep"></span>
       ${[['rarity', 'Raridade'], ['recent', 'Recentes'], ['dupes', 'Repetidas']].map(([k, l]) => `<button class="chip ${u.sort === k ? 'on' : ''}" data-sort="${k}">${l}</button>`).join('')}
     </div>
@@ -443,7 +453,7 @@ export function openDetail(uid) {
 export function prizesView(app) {
   const prizeRow = p => {
     const st = prizeStatus(p);
-    const pr = p.collection ? progress(p.collection) : null;
+    const pr = p.collection ? prizeProgress(p.collection) : null;
     const need = pr ? Math.ceil(p.at * pr.total) - pr.have : null;
     const claim = state.claimed[p.id];
     return `
@@ -456,7 +466,7 @@ export function prizesView(app) {
         </div>
         ${st === 'ready' ? `<button class="btn primary sm" data-claim="${p.id}">Resgatar</button>`
           : st === 'claimed' ? `<span class="pz-ok">${icon.check}Resgatado</span>`
-          : `<span class="pz-need">${icon.lock}${pr ? `faltam ${need}` : (n => `falta${n > 1 ? 'm' : ''} ${n} coleç${n > 1 ? 'ões' : 'ão'}`)(COLLECTIONS.filter(c => progress(c.id).pct < 1).length)}</span>`}
+          : `<span class="pz-need">${icon.lock}${pr ? `faltam ${need}` : (n => `falta${n > 1 ? 'm' : ''} ${n} coleç${n > 1 ? 'ões' : 'ão'}`)(COLLECTIONS.filter(c => prizeProgress(c.id).pct < 1).length)}</span>`}
       </div>`;
   };
 
@@ -465,11 +475,12 @@ export function prizesView(app) {
     <div class="vh"><h2>Prêmios</h2></div>
     <p class="muted lead">Complete as coleções e troque por brindes reais nas lojas Versatte.</p>
     ${COLLECTIONS.map(c => {
-      const pr = progress(c.id);
+      const pr = prizeProgress(c.id), fora = progress(c.id).have - pr.have;
       const ps = PRIZES.filter(p => p.collection === c.id);
       return `
       <div class="pz-col" style="--glow:${c.theme.glow}">
         <div class="pz-head"><b>${esc(c.name)}</b><span>${pr.have}/${pr.total}</span></div>
+        ${fora > 0 ? `<p class="pz-beta">${fora} carta${fora > 1 ? 's' : ''} conseguida${fora > 1 ? 's' : ''} no beta tester não conta${fora > 1 ? 'm' : ''} para os prêmios. Conseguindo de novo, passa${fora > 1 ? 'm' : ''} a contar.</p>` : ''}
         <div class="pz-track">
           <div class="bar"><i style="--to:${pr.pct}"></i></div>
           ${ps.map(p => `<span class="mk ${pr.pct >= p.at ? 'hit' : ''}" style="--at:${p.at}">${icon[p.icon]}</span>`).join('')}
@@ -478,7 +489,7 @@ export function prizesView(app) {
       </div>`;
     }).join('')}
     <div class="pz-col master">
-      <div class="pz-head"><b>Desafio Lendário</b><span>${COLLECTIONS.filter(c => progress(c.id).pct >= 1).length}/${COLLECTIONS.length} coleções</span></div>
+      <div class="pz-head"><b>Desafio Lendário</b><span>${COLLECTIONS.filter(c => prizeProgress(c.id).pct >= 1).length}/${COLLECTIONS.length} coleções</span></div>
       ${prizeRow(PRIZES.find(p => p.id === 'master'))}
     </div>
     <p class="fine">Protótipo: os códigos são fictícios. Na versão final, o resgate é validado no PDV/e-commerce da Versatte.</p>
@@ -561,23 +572,28 @@ export function shopView(app) {
       <button class="link-btn" data-earn>Como ganhar?</button>
     </div>
 
-    <h3 class="shop-h">Trocar moedas por pacotes</h3>
+    <h3 class="shop-h">Trocar moedas por pacotes${emBeta() ? ' <span class="beta-tag">Beta: metade do preço</span>' : ''}</h3>
     <div class="coin-offers">
       ${SHOP.coinOffers.map(o => {
-        const can = state.coins >= o.price;
+        const price = precoMoedas(o.type), can = state.coins >= price;
         return `
         <div class="co t-${o.type} ${can ? 'can' : ''}">
           <div class="co-pack"><i></i><i></i></div>
           <div class="co-txt">
             <b>Pacote ${PACK_STYLE[o.type].short.toLowerCase()}</b>
             <span>${o.desc}</span>
-            ${can ? '' : `<div class="bar"><i style="--to:${Math.min(1, state.coins / o.price)}"></i></div><small>faltam ${o.price - state.coins} moedas</small>`}
+            ${can ? '' : `<div class="bar"><i style="--to:${Math.min(1, state.coins / price)}"></i></div><small>faltam ${price - state.coins} moedas</small>`}
           </div>
-          <button class="btn ${can ? 'primary' : 'ghost'} sm co-btn" data-coinbuy="${o.type}" ${can ? '' : 'disabled'}>${icon.coin} ${o.price}</button>
+          <button class="btn ${can ? 'primary' : 'ghost'} sm co-btn" data-coinbuy="${o.type}" ${can ? '' : 'disabled'}>${icon.coin} ${price}${price !== o.price ? `<s class="co-de">${o.price}</s>` : ''}</button>
         </div>`;
       }).join('')}
     </div>
 
+    ${emBeta() ? `
+    <div class="beta-note">
+      <span class="beta-tag">Beta</span>
+      <div><b>Sem compras com dinheiro no beta tester</b><span>Ganhe moedas jogando no Modo Clube e online (em dobro no beta) e troque por pacotes aqui.</span></div>
+    </div>` : `
     <h3 class="shop-h">Pacotes premium</h3>
     <p class="shop-pay">${realPayments()
       ? `${icon.lock} Pix ou cartão de crédito, pagos na <b>InfinitePay</b>`
@@ -591,7 +607,7 @@ export function shopView(app) {
           ${o.bonus ? `<span class="o-bonus">+${o.bonus} de bônus</span>` : '<span class="o-bonus dim">&nbsp;</span>'}
           <span class="o-price">${fmtMoney(o.price)}</span>
         </button>`).join('')}
-    </div>
+    </div>`}
 
     <div class="odds">
       <h3>Probabilidades</h3>
@@ -602,8 +618,10 @@ export function shopView(app) {
         </tbody>
       </table>
       <ul class="fine-list">
+        ${colecaoNoModo(FREE_BONUS.collection) ? `
         <li><b>Diário:</b> ${PACKS.free.cards} cartas; ${Math.round(PACKS.free.dupBias * 100)}% de tendência a repetir cartas que você já tem; ${fmtPct(FREE_BONUS.chance, 0)} de chance de 1 das cartas ser da coleção ${esc(COLLECTION_BY_ID[FREE_BONUS.collection].name)} (que fora isso só sai em pacotes comprados na Loja).</li>
-        <li><b>${esc(COLLECTION_BY_ID[FREE_BONUS.collection].name)}:</b> abre só com pacotes premium comprados com dinheiro; os pacotes ganhos (boas-vindas, troca de moedas e partidas) abrem as outras coleções e são usados primeiro nelas.</li>
+        <li><b>${esc(COLLECTION_BY_ID[FREE_BONUS.collection].name)}:</b> abre só com pacotes premium comprados com dinheiro; os pacotes ganhos (boas-vindas, troca de moedas e partidas) abrem as outras coleções e são usados primeiro nelas.</li>`
+        : `<li><b>Diário:</b> ${PACKS.free.cards} cartas; ${Math.round(PACKS.free.dupBias * 100)}% de tendência a repetir cartas que você já tem.</li>`}
         <li><b>Básico:</b> ${PACKS.basico.cards} cartas; só ${Math.round(PACKS.basico.dupBias * 100)}% de tendência a repetir.</li>
         <li><b>Premium:</b> ${PACKS.premium.cards} cartas; ${Math.round(PACKS.premium.newBoost * 100)}% de tendência a trazer cartas que faltam.</li>
         <li><b>Lendário:</b> ${PACKS.lendario.cards} cartas; a 4ª é Muito rara (80%) ou Especial (20%).</li>
@@ -611,11 +629,13 @@ export function shopView(app) {
       </ul>
     </div>
     <div class="shop-orders" data-orders></div>
-    <p class="age-note"><span class="badge-18" aria-hidden="true">${MIN_AGE}+</span><span>Jogo e compras só para maiores de ${MIN_AGE} anos. ${realPayments()
-      ? `Os pacotes entram na conta depois que a InfinitePay confirma o pagamento. Limite de ${fmtMoney(SHOP.limitPerDay)} por dia por conta.`
-      : 'Nesta demonstração nenhuma cobrança é feita.'}</span></p>
+    <p class="age-note"><span class="badge-18" aria-hidden="true">${MIN_AGE}+</span><span>${emBeta()
+      ? `Jogo só para maiores de ${MIN_AGE} anos. No beta tester nenhuma cobrança é feita.`
+      : `Jogo e compras só para maiores de ${MIN_AGE} anos. ${realPayments()
+        ? `Os pacotes entram na conta depois que a InfinitePay confirma o pagamento. Limite de ${fmtMoney(SHOP.limitPerDay)} por dia por conta.`
+        : 'Nesta demonstração nenhuma cobrança é feita.'}`}</span></p>
   </section>`);
-  fillOrders(node.querySelector('[data-orders]'));
+  if (!emBeta()) fillOrders(node.querySelector('[data-orders]'));
 
   node.addEventListener('click', async e => {
     const b = e.target.closest('button');
@@ -623,8 +643,8 @@ export function shopView(app) {
     if (b.dataset.buy) { sfx.tap(); openCheckout(SHOP.offers.find(o => o.id === b.dataset.buy), app); }
     if (b.hasAttribute('data-earn')) { sfx.tap(); openEarnInfo(); }
     if (b.dataset.coinbuy) {
-      const o = SHOP.coinOffers.find(x => x.type === b.dataset.coinbuy);
-      if (state.coins < o.price || b.disabled) return;
+      const o = SHOP.coinOffers.find(x => x.type === b.dataset.coinbuy), price = precoMoedas(o.type);
+      if (state.coins < price || b.disabled) return;
       b.disabled = true;
       try { await exchangeE(o.type); } catch (err) { b.disabled = false; return toast(err.message, { tone: 'warn' }); }
       sfx.coin(); haptic([20, 30, 40]);
@@ -634,14 +654,15 @@ export function shopView(app) {
         <div class="claim">
           <div class="claim-ico ok">${icon.pack}</div>
           <h2>Pacote ${PACK_STYLE[o.type].short.toLowerCase()}!</h2>
-          <p class="muted">Trocado por ${o.price} moedas. Escolha a coleção na tela inicial.</p>
+          <p class="muted">Trocado por ${price} moedas. Escolha a coleção na tela inicial.</p>
           <button class="btn primary big" data-now>Abrir agora</button>
           <button class="link-btn" data-close>Depois</button>
         </div>`, { onClose: () => app.refresh() });
       s2.node.querySelector('[data-now]').addEventListener('click', () => {
         s2.close();
-        const po = COLLECTION_BY_ID[state.lastCollection]?.premiumOnly && o.type === 'basico';
-        app.open(po ? COLLECTIONS[0].id : state.lastCollection, o.type);
+        const ultima = colecaoNoModo(state.lastCollection) ? state.lastCollection : colecoesDoModo()[0].id;
+        const po = COLLECTION_BY_ID[ultima]?.premiumOnly && o.type === 'basico';
+        app.open(po ? COLLECTIONS[0].id : ultima, o.type);
       });
     }
   });
@@ -650,21 +671,23 @@ export function shopView(app) {
 
 /** Como ganhar moedas. */
 export function openEarnInfo() {
+  const x = multMoedas();                          // beta tester: moedas das partidas em dobro
   sheet(`
     <div class="earn">
       <h2>Como ganhar moedas</h2>
+      ${x > 1 ? `<p class="beta-note mini"><span class="beta-tag">Beta</span><span>Moedas das partidas e torneios em dobro (×${x}).</span></p>` : ''}
       <div class="earn-list">
-        <div><span>⚽</span><b>Vitória no Modo Clube</b><em>+${COINS.win}</em></div>
-        <div><span>🤝</span><b>Empate</b><em>+${COINS.draw}</em></div>
-        <div><span>💪</span><b>Derrota (participação)</b><em>+${COINS.loss}</em></div>
-        <div><span>🥅</span><b>Cada gol marcado</b><em>+${COINS.goal}</em></div>
-        <div><span>🧤</span><b>Não sofrer gol</b><em>+${COINS.cleanSheet}</em></div>
-        <div><span>🔥</span><b>A cada 3 vitórias seguidas</b><em>+${COINS.streak3}</em></div>
+        <div><span>⚽</span><b>Vitória no Modo Clube</b><em>+${COINS.win * x}</em></div>
+        <div><span>🤝</span><b>Empate</b><em>+${COINS.draw * x}</em></div>
+        <div><span>💪</span><b>Derrota (participação)</b><em>+${COINS.loss * x}</em></div>
+        <div><span>🥅</span><b>Cada gol marcado</b><em>+${COINS.goal * x}</em></div>
+        <div><span>🧤</span><b>Não sofrer gol</b><em>+${COINS.cleanSheet * x}</em></div>
+        <div><span>🔥</span><b>A cada 3 vitórias seguidas</b><em>+${COINS.streak3 * x}</em></div>
         <div><span>🎁</span><b>A cada 5 vitórias seguidas</b><em>+1 básico</em></div>
-        <div><span>🏆</span><b>Título da Liga</b><em>+${COINS.title} +1 premium</em></div>
+        <div><span>🏆</span><b>Título da Liga</b><em>+${COINS.title * x} +1 premium</em></div>
         <div><span>🃏</span><b>Carta repetida</b><em>+5 a +100</em></div>
       </div>
-      <p class="fine">Amistosos rendem metade. Moedas de partidas (contra o computador e online) somam no máximo 1.500 por dia. Troque as moedas por pacotes na Loja.</p>
+      <p class="fine">Amistosos rendem metade. Moedas de partidas (contra o computador e online) somam no máximo ${(1500 * x).toLocaleString('pt-BR')} por dia. Troque as moedas por pacotes na Loja.</p>
     </div>`);
 }
 
@@ -714,7 +737,8 @@ export function authView(onDone) {
     <ul class="su-perks au-perks">
       <li>${icon.pack}<span><b>3 cartas grátis</b> todo dia</span></li>
       <li>${icon.swipe}<span><b>Troque cartas</b> e desafie amigos online</span></li>
-      <li>${icon.gift}<span><b>Camisas, canecas e cupons</b> ao completar coleções</span></li>
+      <li class="au-perk-premio">${icon.gift}<span><b>Camisas, canecas e cupons</b> ao completar coleções</span></li>
+      <li class="au-perk-beta">${icon.coin}<span><b>Beta tester:</b> moedas em dobro e pacotes pela metade</span></li>
     </ul>
     <div class="seg au-tabs">
       <button data-tab="criar" class="on">Criar conta</button>
@@ -725,7 +749,7 @@ export function authView(onDone) {
       <label><span>E-mail</span><input name="email" type="email" autocomplete="email" placeholder="voce@email.com"></label>
       <label><span>Senha</span><input name="senha" type="password" minlength="8" autocomplete="new-password" placeholder="Mínimo de 8 caracteres"></label>
       <label class="au-nasc"><span>Data de nascimento <small>(só para conferir a idade; não fica guardada)</small></span><input name="nasc" type="date" autocomplete="bday" max="${dayKeyBR()}" min="1900-01-01"></label>
-      <p class="age-note au-18"><span class="badge-18" aria-hidden="true">${MIN_AGE}+</span><span>Jogo para maiores de ${MIN_AGE} anos: tem pacotes de cartas sorteadas que podem ser comprados com dinheiro.</span></p>
+      <p class="age-note au-18"><span class="badge-18" aria-hidden="true">${MIN_AGE}+</span><span class="au-18-txt"></span></p>
       <label class="check au-aceite"><input type="checkbox" name="aceite"><span>Li e aceito os <a href="#" data-terms>termos de uso e a política de privacidade</a>. Meus dados são usados só para a conta do jogo e para a segurança dela.</span></label>
       <p class="au-err" role="alert"></p>
       <button class="btn primary big au-go" type="submit">Criar conta e ganhar bônus</button>
@@ -743,6 +767,9 @@ export function authView(onDone) {
     $('.au-lead').textContent = criar ? 'Sua coleção fica salva na nuvem: jogue em qualquer aparelho, troque cartas e desafie amigos.' : 'Entre para continuar sua coleção.';
     $('.au-nome').hidden = !criar; $('.au-aceite').hidden = !criar; $('.au-perks').hidden = !criar;
     $('.au-nasc').hidden = !criar; $('.au-18').hidden = !criar;
+    // beta tester: sem prêmios nem compras com dinheiro
+    $('.au-perk-premio').hidden = emBeta(); $('.au-perk-beta').hidden = !emBeta();
+    $('.au-18-txt').textContent = emBeta() ? `Jogo para maiores de ${MIN_AGE} anos: tem pacotes de cartas sorteadas.` : `Jogo para maiores de ${MIN_AGE} anos: tem pacotes de cartas sorteadas que podem ser comprados com dinheiro.`;
     form.senha.autocomplete = criar ? 'new-password' : 'current-password';
     $('.au-go').textContent = criar ? 'Criar conta e ganhar bônus' : 'Entrar';
     node.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === mode));
@@ -783,7 +810,7 @@ export function authView(onDone) {
       if (mode === 'criar') { await signup(f); markAdultDevice(); } else await login(f);
       sfx.win();
       onDone(mode);
-      if (mode === 'criar') setTimeout(() => toast(`${icon.sparkle} Boas-vindas: 1 pacote premium + ${COINS.welcome} moedas!`, { tone: 'ok', ms: 3500 }), 400);
+      if (mode === 'criar') setTimeout(() => toast(`${icon.sparkle} Boas-vindas: 1 pacote premium + ${moedasBoasVindas()} moedas!`, { tone: 'ok', ms: 3500 }), 400);
     } catch (ex) {
       err(ex.message || 'Não foi possível concluir.');
       btn.disabled = false; render();
@@ -798,16 +825,17 @@ function openTerms() {
       <h2>Termos e privacidade</h2>
       <p class="muted">Resumo do protótipo (o texto final deve ser revisado pelo jurídico/compliance da Versatte).</p>
       <ul>
+        ${emBeta() ? '<li><b>Beta tester:</b> nesta fase de testes não há compras com dinheiro. As moedas e os pacotes do jogo não têm valor em dinheiro e não podem ser trocados por dinheiro.</li>' : ''}
         <li><b>Dados coletados:</b> nome e e-mail, para criar e identificar a conta. A senha nunca é enviada: o app envia só uma chave derivada dela, guardada com proteção adicional no servidor.</li>
-        <li><b>Uso:</b> salvar a coleção, permitir trocas e partidas entre jogadores e liberar brindes. Outros jogadores veem apenas o seu nome e o nome do seu clube.</li>
+        <li><b>Uso:</b> salvar a coleção, permitir trocas e partidas entre jogadores${emBeta() ? '' : ' e liberar brindes'}. Outros jogadores veem apenas o seu nome e o nome do seu clube.</li>
         <li><b>Registros de acesso e segurança:</b> guardamos data e hora, endereço IP e o tipo de aparelho e navegador de cada acesso, e o histórico das ações na conta (pacotes, trocas, partidas, resgates e compras), por até 6 meses, como pede o Marco Civil da Internet. Servem para segurança, suporte e prevenção de fraudes, e só a equipe administradora da Versatte vê.</li>
         <li><b>Regras de convivência:</b> contas que usarem nomes ofensivos, fraudarem trocas, criarem várias contas para ganhar vantagem ou violarem estes termos podem ser suspensas por um período ou banidas. O motivo aparece para a conta ao tentar entrar.</li>
         <li><b>Seus direitos (LGPD):</b> pedir acesso, correção ou exclusão da conta a qualquer momento pelos canais da Versatte.</li>
-        <li><b>Brindes:</b> sujeitos à disponibilidade e às regras da campanha. Os marcos de 25%, 50% e 75% dão cupons; o prêmio físico vem ao completar a coleção.</li>
-        <li><b>CPF no prêmio físico:</b> para resgatar um prêmio físico, a conta informa o CPF. Ele serve só para garantir 1 prêmio físico por CPF em cada coleção: guardamos apenas um código derivado do CPF, que não permite recuperar o número. A entrega é combinada pela Versatte.</li>
+        ${emBeta() ? '' : `<li><b>Brindes:</b> sujeitos à disponibilidade e às regras da campanha. Os marcos de 25%, 50% e 75% dão cupons; o prêmio físico vem ao completar a coleção. Cartas conseguidas só durante o beta tester não contam para os brindes.</li>
+        <li><b>CPF no prêmio físico:</b> para resgatar um prêmio físico, a conta informa o CPF. Ele serve só para garantir 1 prêmio físico por CPF em cada coleção: guardamos apenas um código derivado do CPF, que não permite recuperar o número. A entrega é combinada pela Versatte.</li>`}
         <li><b>Trocas:</b> só cartas repetidas entram em troca; cada conta fica sempre com pelo menos 1 cópia de cada carta.</li>
-        <li><b>Idade mínima: ${MIN_AGE} anos.</b> O jogo tem pacotes de cartas sorteadas que podem ser comprados com dinheiro e não é destinado a crianças nem a adolescentes. No cadastro, a data de nascimento é usada só para conferir a idade e não é guardada: guardamos apenas o registro de que a conta declarou ser maior de idade.</li>
-        <li><b>Compras:</b> pagas na InfinitePay, por Pix ou cartão de crédito. Os dados do cartão ficam com a InfinitePay e não passam pelo Versatte. Os pacotes entram na conta depois que o pagamento é confirmado. Limite de ${fmtMoney(SHOP.limitPerDay)} por dia por conta. Em caso de estorno, os pacotes ainda não abertos daquela compra são retirados da conta.</li>
+        <li><b>Idade mínima: ${MIN_AGE} anos.</b> O jogo tem pacotes de cartas sorteadas${emBeta() ? '' : ' que podem ser comprados com dinheiro'} e não é destinado a crianças nem a adolescentes. No cadastro, a data de nascimento é usada só para conferir a idade e não é guardada: guardamos apenas o registro de que a conta declarou ser maior de idade.</li>
+        ${emBeta() ? '' : `<li><b>Compras:</b> pagas na InfinitePay, por Pix ou cartão de crédito. Os dados do cartão ficam com a InfinitePay e não passam pelo Versatte. Os pacotes entram na conta depois que o pagamento é confirmado. Limite de ${fmtMoney(SHOP.limitPerDay)} por dia por conta. Em caso de estorno, os pacotes ainda não abertos daquela compra são retirados da conta.</li>`}
         <li><b>Probabilidades:</b> as chances de cada raridade ficam na Loja, sempre visíveis.</li>
       </ul>
       <button class="btn primary wide" data-close>Entendi</button>
@@ -826,10 +854,11 @@ export function openProfile(app) {
       <div class="pf-av">${esc((state.user?.name || '?')[0].toUpperCase())}</div>
       <h2>${esc(state.user?.name || '')}</h2>
       <p class="muted">${esc(state.user?.email || '')}</p>
+      ${isOnline() && onlineMe()?.beta ? '<p class="pf-beta"><span class="beta-tag">Beta tester</span><span>Obrigado por testar o Versatte Cards!</span></p>' : ''}
       <div class="stat-row">
         <div><b>${state.stats.opened}</b><span>pacotes</span></div>
         <div><b>${state.stats.cards}</b><span>cartas</span></div>
-        <div><b>${Object.keys(state.claimed).length}</b><span>prêmios</span></div>
+        ${emBeta() ? `<div><b>${state.coins}</b><span>moedas</span></div>` : `<div><b>${Object.keys(state.claimed).length}</b><span>prêmios</span></div>`}
       </div>
       <div class="pf-layout">
         <span>Layout da tela</span>

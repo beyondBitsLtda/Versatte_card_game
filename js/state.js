@@ -2,7 +2,7 @@
 // Modo offline: é a fonte da verdade. Modo online: é um espelho do perfil do servidor
 // (cartas, moedas e pacotes vêm da API; cada conta tem a sua chave de armazenamento).
 import { COLLECTIONS, PRIZES, CARD_BY_UID } from './data.js';
-import { migrateOwned } from './economy-core.js';
+import { migrateOwned, prizeStatusOf, progressOf } from './economy-core.js';
 
 const OFFLINE_KEY = 'versatte-cards:v2';
 let KEY = OFFLINE_KEY;
@@ -139,13 +139,10 @@ export function removeCollection(collectionId) {
 }
 
 // ---------- prêmios ----------
-export function prizeStatus(prize) {
-  if (state.claimed[prize.id]) return 'claimed';
-  if (prize.collection === null) {
-    return COLLECTIONS.every(c => progress(c.id).pct >= 1) ? 'ready' : 'locked';
-  }
-  return progress(prize.collection).pct >= prize.at ? 'ready' : 'locked';
-}
+/** Situação do prêmio pela regra compartilhada com o servidor (no beta tester, nenhum libera). */
+export const prizeStatus = prize => prizeStatusOf(state, prize);
+/** Progresso que vale para os prêmios: as cartas conseguidas só durante o beta tester não contam. */
+export const prizeProgress = collectionId => progressOf(state, collectionId, { premio: true });
 
 export function readyPrizes() {
   return PRIZES.filter(p => prizeStatus(p) === 'ready');

@@ -7,6 +7,7 @@ import { state, save, dayKey, now, addPacks } from '../state.js';
 import { applyExchange, applyPurchase, applyClaim } from '../economy-core.js';
 import { openPack, decorate } from '../gacha.js';
 import { isOnline, api, applyProfile } from './online.js';
+import { multMoedas } from '../modo.js';
 
 /** Abre um pacote. Devolve { cards:[{card,isNew,points,copies}], points }. */
 export async function openPackE(collectionId, type) {
@@ -41,11 +42,12 @@ export async function claimE(prizeId, cpf = null) {
  * motivo: 'partida' | 'amistoso' | 'campeonato'
  */
 export async function rewardE(coins, pack = null, motivo = 'partida') {
-  if (!isOnline()) { state.coins += coins; if (pack) addPacks(pack, 1); save(); return { coins, pack }; }
+  // beta tester: moedas em dobro (online quem dobra é o servidor; bonus = o que entrou a mais)
+  if (!isOnline()) { const total = coins * multMoedas(); state.coins += total; if (pack) addPacks(pack, 1); save(); return { coins: total, pack, bonus: total - coins }; }
   try {
     const r = await api('POST', '/recompensa', { moedas: coins, pacote: pack, motivo });
     applyProfile(r.perfil);
-    return { coins: r.moedas, pack: r.pacote, limited: r.limitado };
+    return { coins: r.moedas, pack: r.pacote, limited: r.limitado, bonus: r.bonus || 0 };
   } catch (e) {
     return { coins: 0, pack: null, limited: true, error: e.message };
   }

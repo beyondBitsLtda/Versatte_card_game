@@ -5,6 +5,7 @@
 //  Tudo aqui é puro: recebe dados, devolve resultados.
 // ============================================================
 import { CARD_BY_UID, ALL_CARDS, TEAMS, TEAM_BY_ID, POSITIONS, CREST_MORAL, LOAN, COINS, RARITY_ORDER } from '../data.js';
+import { cartaNoModo } from '../modo.js';
 
 // ------------------------------------------------------------
 //  Formações (5 em campo: goleiro + 4)
@@ -143,7 +144,8 @@ export function userTeam(club, season = 1, isOwned = () => true, draws = null) {
   const loan = u => !!u && !isLoanSlot(u) && !isOwned(u);
   const crest = club.crest ? CARD_BY_UID[club.crest] : null;
   const stadium = club.stadium ? CARD_BY_UID[club.stadium] : null;
-  const mascotCard = club.mascot ? CARD_BY_UID[club.mascot] : null;
+  // beta tester: sem mascotes (a escolha fica guardada no clube e volta no modo normal)
+  const mascotCard = club.mascot && cartaNoModo(CARD_BY_UID[club.mascot]) ? CARD_BY_UID[club.mascot] : null;
   const mascot = mascotCard && loan(mascotCard.uid) ? { ...mascotCard, power: loanPower(mascotCard), loan: true } : mascotCard;
   const base = crest ? crest.teamData : VERSATTE_CREST;
   const lines = FORMATIONS[club.formation].slots;
@@ -198,7 +200,8 @@ export function aiTeam(teamId, season = 1, formation) {
   const delta = { GOL: -1, DEF: 0, MEI: 1, ATA: 1 };
   const players = lines.map((line, i) => ({ name: name(i), shirt: [1, 4, 8, 10, 9][i], line, rating: rating(line, delta[line] + ((seed + i) % 5) - 2) }));
   const bench = ['DEF', 'MEI', 'ATA'].map((line, i) => ({ name: name(i + 6), shirt: 12 + i, line, rating: rating(line, -5) }));
-  const mascot = CARD_BY_UID[`masc-${teamId}`] || null;
+  const mascotCard = CARD_BY_UID[`masc-${teamId}`] || null;
+  const mascot = cartaNoModo(mascotCard) ? mascotCard : null;        // beta tester: sem mascotes
   const stadiumCard = ALL_CARDS.find(c => c.kind === 'stadium' && c.team === teamId && c.rarity === 'comum') || ALL_CARDS.find(c => c.kind === 'stadium' && c.team === teamId) || null;
   return {
     id: teamId, user: false, name: t.name, abbr: t.abbr, colors: t.colors, pattern: t.pattern,
